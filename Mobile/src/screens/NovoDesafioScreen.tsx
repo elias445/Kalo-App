@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Check, Dumbbell, Flame, Swords, Target } from 'lucide-react-native';
+import { Dumbbell, Flame, Swords, Target } from 'lucide-react-native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import Field from '../components/Field';
 import { GradientButton } from '../components/Buttons';
-import { Avatar, BackButton, Chip, MiniTile, SectionLabel } from '../components/UI';
+import SeletorAmigos from '../components/SeletorAmigos';
+import { BackButton, Chip, MiniTile, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { DURACOES_DESAFIO, REGRAS_PONTOS } from '../data/comunidade';
 import { colors } from '../theme';
@@ -20,24 +21,21 @@ export default function NovoDesafioScreen() {
 
   const [nome, setNome] = useState('');
   const [duracao, setDuracao] = useState(30);
-  const [selecionados, setSelecionados] = useState<string[]>(amigos.map((a) => a.id));
+  // Ninguém começa marcado: a pessoa escolhe quem convidar
+  const [selecionados, setSelecionados] = useState<string[]>([]);
+  const [tentouCriar, setTentouCriar] = useState(false);
   const [criando, setCriando] = useState(false);
-
-  // Marca ou desmarca um participante
-  const alternar = (id: string) =>
-    setSelecionados((atual) => (atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id]));
 
   // Valida e cria o desafio no servidor (os amigos recebem um convite para aceitar)
   const criar = async () => {
     if (criando) return;
+    setTentouCriar(true);
     if (!nome.trim()) {
       Alert.alert('Dê um nome ao desafio', 'Informe um nome para o desafio.');
       return;
     }
-    if (selecionados.length === 0) {
-      Alert.alert('Escolha participantes', 'Selecione pelo menos um amigo para competir com você.');
-      return;
-    }
+    // O aviso em vermelho abaixo da lista pede para escolher alguém
+    if (selecionados.length === 0) return;
     setCriando(true);
     const resultado = await criarDesafio(nome.trim(), duracao, selecionados);
     setCriando(false);
@@ -94,41 +92,18 @@ export default function NovoDesafioScreen() {
 
       <View className="mt-7 mb-3 flex-row justify-between items-center">
         <SectionLabel tone="muted">Convidar amigos</SectionLabel>
-        <Text className="text-muted text-xs font-bold">{selecionados.length} selecionados</Text>
+        <Text className="text-muted text-xs font-bold">{selecionados.length} {selecionados.length === 1 ? 'selecionado' : 'selecionados'}</Text>
       </View>
-      <View style={{ gap: 10 }} className="mb-8">
-        {amigos.map((a) => {
-          const ativo = selecionados.includes(a.id);
-          return (
-            <TouchableOpacity
-              key={a.id}
-              activeOpacity={0.8}
-              onPress={() => alternar(a.id)}
-              className="flex-row items-center px-4 py-3"
-              style={{
-                borderRadius: 22, borderWidth: 1,
-                borderColor: ativo ? 'rgba(0,209,255,0.55)' : colors.line,
-                backgroundColor: ativo ? 'rgba(0,209,255,0.06)' : colors.surface,
-              }}
-            >
-              <Avatar nome={a.nome} size={42} />
-              <View className="flex-1 mx-3">
-                <Text className="text-white font-bold text-base" numberOfLines={1}>{a.nome}</Text>
-                <Text className="text-muted text-xs mt-0.5">@{a.usuario}</Text>
-              </View>
-              <View
-                className="items-center justify-center"
-                style={{
-                  width: 28, height: 28, borderRadius: 14, borderWidth: 1.5,
-                  borderColor: ativo ? colors.cyan : 'rgba(255,255,255,0.18)',
-                  backgroundColor: ativo ? colors.cyan : 'transparent',
-                }}
-              >
-                {ativo && <Check color={colors.ink} size={16} strokeWidth={3.2} />}
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+      <View className="mb-3">
+        <SeletorAmigos amigos={amigos} selecionados={selecionados} onChange={setSelecionados} />
+      </View>
+
+      <View className="mb-5">
+        {tentouCriar && selecionados.length === 0 && (
+          <Text className="text-xs font-bold" style={{ color: colors.danger }} accessibilityLiveRegion="polite">
+            Selecione pelo menos um amigo
+          </Text>
+        )}
       </View>
 
       <Text className="text-dim text-xs text-center mb-4">

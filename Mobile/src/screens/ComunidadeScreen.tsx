@@ -223,6 +223,18 @@ export default function ComunidadeScreen() {
                 <Text className="text-cyan font-extrabold text-xl">{milhar(selecionado.meus_pontos ?? 0)}</Text>
               </View>
             </View>
+            {/* Quem criou convida mais gente enquanto o desafio não acaba */}
+            {selecionado.sou_criador && !selecionado.encerrado && (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('ConvidarDesafio', { desafioId: selecionado.id })}
+                activeOpacity={0.8}
+                className="flex-row items-center justify-center mt-5"
+                style={{ height: 44, borderRadius: 14, gap: 8, borderWidth: 1, borderColor: 'rgba(0,209,255,0.45)', backgroundColor: 'rgba(0,209,255,0.10)' }}
+              >
+                <UserPlus color={colors.cyan} size={16} strokeWidth={2.4} />
+                <Text className="text-cyan font-bold text-sm">Convidar amigos</Text>
+              </TouchableOpacity>
+            )}
             {!selecionado.sou_criador && (
               <TouchableOpacity onPress={() => confirmarSaida(selecionado)} activeOpacity={0.7} className="flex-row items-center self-start mt-5" style={{ gap: 6 }}>
                 <LogOut color={colors.muted} size={14} strokeWidth={2.4} />
@@ -247,19 +259,34 @@ export default function ComunidadeScreen() {
       >
         {ABAS.map((nome) => {
           const ativo = aba === nome;
+          // Pedidos de amizade esperando resposta aparecem em vermelho na aba Amigos
+          const pedidos = nome === 'Amigos' ? amizades.recebidos.length : 0;
           return (
             <TouchableOpacity
               key={nome}
               activeOpacity={0.8}
               onPress={() => setAba(nome)}
-              className="items-center justify-center"
+              accessibilityLabel={pedidos > 0 ? `${nome}, ${pedidos} ${pedidos === 1 ? 'pedido de amizade' : 'pedidos de amizade'}` : nome}
+              className="flex-row items-center"
               style={{
                 flex: 1, height: 40, borderRadius: 14, borderWidth: 1,
                 borderColor: ativo ? 'rgba(0,209,255,0.4)' : 'transparent',
                 backgroundColor: ativo ? 'rgba(0,209,255,0.12)' : 'transparent',
               }}
             >
+              {/* Os dois lados têm a mesma largura: o texto fica no meio e o número, centralizado entre ele e a borda */}
+              <View style={{ flex: 1 }} />
               <Text style={{ color: ativo ? colors.cyan : colors.muted, fontWeight: '700', fontSize: 13 }}>{nome}</Text>
+              <View className="items-center" style={{ flex: 1 }}>
+                {pedidos > 0 && (
+                  <View
+                    className="items-center justify-center"
+                    style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.danger }}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{pedidos > 9 ? '9+' : pedidos}</Text>
+                  </View>
+                )}
+              </View>
             </TouchableOpacity>
           );
         })}

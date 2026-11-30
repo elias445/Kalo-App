@@ -53,6 +53,7 @@ type AppState = {
   responderConviteAmizade: (amizadeId: string, aceitar: boolean) => Promise<boolean>;
   removerAmizade: (amizadeId: string) => Promise<boolean>;
   criarDesafio: (nome: string, duracao: number, convidados: string[]) => Promise<Resultado>;
+  convidarParaDesafio: (desafioId: string, convidados: string[]) => Promise<Resultado>;
   responderConviteDesafio: (desafioId: string, aceitar: boolean) => Promise<boolean>;
   carregarRanking: (desafioId: string) => Promise<LinhaRanking[] | null>;
   curtirAtividade: (atividadeId: string) => Promise<void>;
@@ -556,6 +557,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ok: false };
     }
   }, [carregarComunidade]);
+  // Convida mais amigos para um desafio que a pessoa criou
+  const convidarParaDesafio = useCallback(async (desafioId: string, convidados: string[]): Promise<Resultado> => {
+    try {
+      const resposta = await apiFetch(`/desafios/${desafioId}/convidar`, {
+        method: 'POST',
+        body: JSON.stringify({ convidados, hoje: dataLocal() }),
+      });
+      if (!resposta?.convidados) return { ok: false, erro: mensagemDeErro(resposta) };
+      await carregarComunidade();
+      return { ok: true };
+    } catch (erro) {
+      console.error('Erro ao convidar para o desafio:', erro);
+      return { ok: false };
+    }
+  }, [carregarComunidade]);
   // Aceita ou recusa o convite de um desafio
   const responderConviteDesafio = useCallback(async (desafioId: string, aceitar: boolean) => {
     try {
@@ -601,10 +617,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Valores entregues a todas as telas
   const valor = useMemo(() => ({
     usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, iniciarSessao, encerrarSessao, perfil, atualizarPerfil, pesos, pesoAtual, registrarPeso, carregarPesosUsuario, metas, plano, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, montarSemana, frequencia, carregarFrequencia, registrarTreino,
-    amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
+    amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, convidarParaDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
     biometriaHabilitada, habilitarBiometria, desabilitarBiometria, desbloquearComBiometria,
   }), [usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, perfil, pesos, pesoAtual, metas, plano, amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, atualizarPerfil, registrarPeso, carregarPesosUsuario, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, montarSemana, frequencia, carregarFrequencia, registrarTreino,
-    carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
+    carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, convidarParaDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
     biometriaHabilitada, habilitarBiometria, desabilitarBiometria, desbloquearComBiometria]);
 
   return <AppContext.Provider value={valor}>{children}</AppContext.Provider>;

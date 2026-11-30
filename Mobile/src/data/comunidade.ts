@@ -40,6 +40,8 @@ export type Desafio = {
   criador?: string | null;
   // O criador não pode sair do próprio desafio
   sou_criador?: boolean;
+  // Só para o criador: quem já participa ou tem convite esperando resposta
+  ids_no_desafio?: string[];
   participantes?: number;
   minha_posicao?: number | null;
   meus_pontos?: number;
