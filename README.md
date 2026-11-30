@@ -5,6 +5,8 @@
 ![Expo](https://img.shields.io/badge/Expo-000020?logo=expo&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/NativeWind_v4-38B2AC?logo=tailwind-css&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
 O **Kalo** é um aplicativo mobile que reúne em um só lugar o que normalmente exige vários apps de fitness: **plano de treino**, **contador de calorias e macros**, **acompanhamento de evolução** e **competição entre amigos**.
 
@@ -13,39 +15,72 @@ A ideia é que o usuário informe seus dados e seu objetivo, receba um plano per
 ## Funcionalidades
 
 ### Conta e onboarding
-* **Login e cadastro**, com validação de campos e medidor de força da senha.
-* **Onboarding** com dados biométricos (sexo, idade, altura, peso) e escolha do objetivo.
+* **Login e cadastro**, com validação de campos, medidor de força da senha e **@usuário** único, conferido enquanto é digitado.
+* **Sessão segura** com tokens JWT (acesso de 15 minutos e renovação de 7 dias).
+* **Desbloqueio por biometria** (digital ou rosto), opcional.
+* **Onboarding obrigatório** com dados biométricos (sexo, idade, altura, peso), objetivo, nível de experiência e dias de treino (de 1 a 7).
 * **Plano gerado** com meta diária de calorias e macronutrientes (equação de Mifflin-St Jeor com fator de atividade e ajuste pelo objetivo) e a divisão semanal de treino.
+* **Lembretes de refeição** configurados já no primeiro acesso.
 
 ### Início
 * Anel de calorias consumidas x meta, com o quanto ainda resta no dia.
 * Macros (carboidratos, proteínas e gorduras) com barras de progresso.
 * Prévia do treino do dia, com tempo e gasto estimados, ou aviso de dia de descanso.
+* Sino que avisa sobre lembretes pendentes na central de notificações.
 
 ### Treino
 * **Cronograma semanal** com seletor de dias, divisão do dia e exercícios numerados com séries e repetições.
-* **Plano padrão:** treinos de segunda a sexta e descanso no sábado e no domingo.
-* **Substituição de exercícios** por recomendados do mesmo grupo muscular, adição de novos exercícios e remoção.
-* Tela de treino do dia com checklist e progresso (código pronto, ainda sem ponto de entrada na navegação).
+* **Plano automático** montado a partir do objetivo, do nível e dos dias escolhidos.
+* **Sua semana:** escolha dos grupos musculares (ou descanso) de cada dia.
+* **Substituição de exercícios** por outros do catálogo, adição de novos exercícios e remoção.
+* **Detalhes do exercício** com imagem, passo a passo, equipamento e mapa dos músculos trabalhados.
+* **Registro do treino do dia** com checklist e progresso, que conta para a frequência, o ranking e o feed.
 
 ### Dieta
 * Seis refeições (café da manhã, lanche da manhã, almoço, lanche da tarde, jantar e ceia) em uma grade única, sem rolagem.
 * Resumo do dia com anel de progresso, total consumido e calorias restantes.
 * Detalhe de cada refeição, com remoção de alimentos.
-* Busca de alimentos com quantidade em gramas, cálculo de kcal da porção e adição direta na refeição escolhida.
+* Busca de alimentos na base **TACO** e no **Open Food Facts** (industrializados), com lista de recentes e informações nutricionais.
+* Quantidade em gramas, cálculo de kcal da porção e adição direta na refeição escolhida.
+* O diário vira o dia às **4h da manhã**.
 
 ### Comunidade
+* **Amigos:** convite por código (compartilhável) ou por @usuário, com busca, aceite, recusa e remoção.
+* **Novo desafio:** nome, duração (7, 14, 30 ou 60 dias) e amigos convidados. Quem criou pode convidar mais pessoas depois, e os participantes podem sair.
 * **Desafio ativo** com progresso em dias e sua posição no ranking.
 * **Ranking** com pódio dos três primeiros, lista completa e regras de pontuação.
-* **Amigos** e **atividade** (feed com curtidas).
-* **Adicionar amigo** por código de convite (compartilhável) ou por @usuário, com sugestões.
-* **Novo desafio:** nome, duração, regras de pontuação e participantes.
+* **Atividade:** feed com os treinos dos amigos e curtidas.
+* Avisos de convites por notificação e número de pendências na aba.
+
+| Ação | Pontos |
+|---|---|
+| Treino concluído | +50 |
+| Meta de calorias cumprida (entre 90% e 110%) | +30 |
+| Sequência de treinos | +10 por dia |
+
+Os pontos são calculados no servidor, a partir do primeiro dia do desafio.
 
 ### Perfil e evolução
+* @usuário e objetivo em destaque.
 * Gráfico de peso corporal em área, com registro de novos pesos.
-* Estatísticas rápidas (treinos, média diária e variação de peso).
+* Estatísticas rápidas (treinos, sequência e variação de peso).
 * Calendário de frequência de treino, com consistência e sequência de dias.
-* Edição de perfil (nome, sexo, idade, altura e objetivo).
+
+### Configurações
+* Edição de perfil (nome, sexo, idade, altura, objetivo, nível e dias de treino). Mudar objetivo, nível ou dias refaz o plano de treino.
+* Lembretes de refeição: liga ou desliga cada refeição e escolhe o horário.
+* Ativação ou desativação da biometria e saída da conta.
+
+---
+
+## Recursos do Dispositivo
+
+| Recurso | Uso no app | Biblioteca |
+|---|---|---|
+| Notificações locais | Lembretes diários das refeições e avisos de convites | `expo-notifications` |
+| Biometria | Desbloqueio do app por digital ou rosto | `expo-local-authentication` |
+
+As notificações são agendadas no próprio aparelho, sem serviço externo de envio.
 
 ---
 
@@ -53,21 +88,61 @@ A ideia é que o usuário informe seus dados e seu objetivo, receba um plano per
 
 **Mobile (Front-end)**
 - **Framework:** React Native 0.86
-- **Plataforma e build:** Expo (SDK 57)
+- **Plataforma e build:** Expo (SDK 57) e EAS Build
 - **Linguagem:** TypeScript
 - **Estilização:** NativeWind v4 (Tailwind CSS)
 - **Navegação:** React Navigation 7 (Bottom Tabs e Native Stack)
 - **Gráficos e ícones:** React Native Gifted Charts, React Native SVG e Lucide React Native
 - **Gradientes:** Expo Linear Gradient
+- **Armazenamento local:** Async Storage
+- **Recursos do aparelho:** Expo Notifications e Expo Local Authentication
 
 **Back-end (API)**
 - **Linguagem:** Python 3
 - **Framework:** FastAPI
-- **Banco de Dados:** PostgreSQL (Local)
+- **Banco de Dados:** PostgreSQL
 - **ORM:** SQLAlchemy (Mapeamento de dados)
 - **Validação:** Pydantic (Schemas)
-- **Segurança:** Passlib e Bcrypt (Criptografia de senhas)
+- **Segurança:** PyJWT (autenticação), Passlib e Bcrypt (criptografia de senhas)
 - **Servidor:** Uvicorn
+
+**Fontes de dados**
+- **Alimentos:** Tabela TACO (NEPA/UNICAMP) e Open Food Facts
+- **Exercícios:** catálogo do wger
+
+---
+
+## API
+
+Com o servidor ligado, a documentação interativa de todas as rotas fica em `http://localhost:8000/docs`.
+
+| Módulo | Rotas |
+|---|---|
+| Usuários | `GET /usuarios/disponivel` · `POST /usuarios/cadastro` · `POST /usuarios/login` · `POST /usuarios/refresh` · `PUT /usuarios/onboarding` · `PUT /usuarios/perfil` |
+| Treinos | `GET /treinos/` · `POST /treinos/` · `POST /treinos/gerar` · `POST /treinos/concluir` · `GET /treinos/frequencia` · `PUT /treinos/semana` · `PUT /treinos/{id}` · `DELETE /treinos/{id}` |
+| Exercícios | `GET /exercicios/buscar` |
+| Alimentos | `GET /alimentos/buscar` |
+| Refeições | `GET /refeicoes/usuario/{id}` · `POST /refeicoes/` · `DELETE /refeicoes/{id}` |
+| Medidas | `GET /medidas/usuario/{id}` · `POST /medidas/` |
+| Amigos | `GET /amigos/` · `GET /amigos/buscar` · `POST /amigos/convidar` · `POST /amigos/{id}/aceitar` · `POST /amigos/{id}/recusar` · `DELETE /amigos/{id}` |
+| Desafios | `GET /desafios/` · `POST /desafios/` · `POST /desafios/{id}/convidar` · `GET /desafios/{id}/ranking` · `POST /desafios/{id}/aceitar` · `POST /desafios/{id}/recusar` |
+| Feed | `GET /feed/` · `POST /feed/{id}/curtir` |
+| Notificações | `GET /notificacoes/{id}` · `PUT /notificacoes/` |
+
+As regras de cada rota ficam em `Back-end/app/use_cases/`.
+
+---
+
+## Banco de Dados
+
+| Área | Tabelas |
+|---|---|
+| Conta | `usuarios`, `preferencias_notificacao` |
+| Treino | `exercicios`, `treinos_planejados`, `sessoes_treino` |
+| Alimentação e evolução | `alimentos`, `diario_alimentos`, `historico_medidas` |
+| Comunidade | `amizades`, `desafios`, `desafio_participantes`, `atividades`, `curtidas` |
+
+As tabelas são criadas automaticamente quando a API inicia, e as bases de alimentos e de exercícios são carregadas na primeira execução.
 
 ---
 
@@ -81,25 +156,36 @@ Kalo-App/
 │   ├── app/
 │   │   ├── main.py                  # Ponto de entrada e inicialização do servidor
 │   │   ├── database.py              # Configuração da conexão com o PostgreSQL
+│   │   ├── security.py              # Senhas e tokens JWT
+│   │   ├── data/                    # Bases de alimentos (TACO) e exercícios (wger)
 │   │   ├── models/                  # Tabelas do banco de dados (SQLAlchemy)
 │   │   ├── schemas/                 # Validação de dados (Pydantic)
 │   │   ├── routers/                 # Controladores e rotas da API (Endpoints)
 │   │   └── use_cases/               # Lógica e regras de negócio centralizadas
+│   ├── scripts/                     # Script que gera a base de exercícios
 │   └── requirements.txt             # Dependências do Python
 │
 ├── Mobile/                          # Aplicativo Mobile
 │   ├── App.tsx                      # Navegação (stack + abas) e providers
+│   ├── app.json                     # Configuração do Expo (nome, ícones e plugins)
+│   ├── eas.json                     # Perfis de build na nuvem
+│   ├── assets/                      # Ícones e logo
 │   └── src/
 │       ├── components/              # Design system: Screen, Card, botões, anel de progresso...
-│       ├── context/AppContext.tsx   # Estado global: perfil, peso, refeições, treinos
-│       ├── data/                    # Dados de exemplo e catálogos 
+│       ├── config/api.ts            # Endereço da API
+│       ├── context/                 # Estado global: sessão, perfil, treinos, refeições e comunidade
+│       ├── data/                    # Tipos e listas fixas do app
 │       ├── screens/                 # Telas do app
-│       ├── utils/metas.ts           # Lógica do front (Cálculo de calorias e macros)
+│       ├── services/                # Chamadas à API, biometria, notificações e recentes
+│       ├── utils/                   # Metas de calorias e macros e controle de datas
 │       └── theme.ts                 # Tokens de cor, gradientes e sombras
 │
 └── docs/                            # Documentação do projeto
     ├── diagrama-casos-de-uso.puml   # Código fonte PlantUML
-    └── diagrama-casos-de-uso.png    # Imagem do diagrama de casos de uso
+    ├── diagrama-casos-de-uso.png    # Imagem do diagrama de casos de uso
+    ├── diagrama-de-classes.puml     # Código fonte PlantUML
+    ├── diagrama-de-classes.png      # Imagem do diagrama de classes
+    └── logo/                        # Arquivos da logo
 ```
 ---
 
@@ -133,13 +219,22 @@ Interações do usuário com as funcionalidades centrais do sistema.
 
 ![Diagrama de Caso de Uso](./docs/diagrama-casos-de-uso.png)
 
+### Diagrama de Classes
+
+Estrutura dos dados do sistema e as relações entre eles.
+
+![Diagrama de Classes](./docs/diagrama-de-classes.png)
+
 ---
 
 ## Pré-requisitos
 
-* [Node.js](https://nodejs.org/) (versão LTS recomendada)
 * [Git](https://git-scm.com/)
-* App **Expo Go** no celular (opcional, para testar em dispositivo físico) ou um emulador Android/iOS.
+* [Node.js](https://nodejs.org/) (versão LTS recomendada)
+* [Python](https://www.python.org/) 3.12
+* [PostgreSQL](https://www.postgresql.org/)
+* [Android Studio](https://developer.android.com/studio), com um emulador ou um celular Android
+* JDK 21 (versões mais novas do Java podem quebrar a compilação)
 
 ---
 
@@ -152,33 +247,93 @@ git clone https://github.com/elias445/Kalo-App.git
 cd Kalo-App
 ```
 
-**2. Instale as dependências:**
+### Servidor (API)
+
+**2. Crie o banco de dados no PostgreSQL:**
+
+```sql
+CREATE DATABASE kalo;
+```
+
+**3. Crie o arquivo `Back-end/.env`:**
+
+```env
+DATABASE_URL=postgresql://postgres:SUA_SENHA@localhost:5432/kalo
+SECRET_KEY=uma_chave_longa_e_aleatoria
+```
+
+**4. Instale as dependências em um ambiente virtual:**
 
 ```bash
+cd Back-end
+python -m venv venv
+venv\Scripts\activate        # Windows
+source venv/bin/activate     # Linux ou macOS
+pip install -r requirements.txt
+```
+
+**5. Inicie a API:**
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+### Aplicativo
+
+**6. Em outro terminal, instale as dependências do app:**
+
+```bash
+cd Mobile
 npm install
 ```
 
-**3. Inicie o servidor de desenvolvimento (limpando o cache):**
+**7. Crie o arquivo `Mobile/.env` com o endereço da API:**
 
-```bash
-npx expo start -c
+```env
+# Emulador Android
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
+
+# Celular físico na mesma rede Wi-Fi: use o IP do computador
+# EXPO_PUBLIC_API_URL=http://192.168.0.10:8000
 ```
 
-* **No celular:** escaneie o QR Code com o app Expo Go (Android) ou com a câmera (iOS).
-* **No emulador:** pressione `a` no terminal para o Android ou `i` para o simulador do iOS.
+**8. Compile e abra o app (na primeira vez):**
 
-**Login de teste:** use o e-mail `teste` e a senha `123`, ou crie uma conta pela tela de cadastro.
+```bash
+npx expo run:android
+```
+
+Nas próximas vezes, basta iniciar o servidor de desenvolvimento e abrir o app já instalado:
+
+```bash
+npm start
+```
+
+**Primeiro acesso:** crie uma conta pela tela de cadastro.
+
+**Trocar o endereço da API sem recompilar:** na tela de login, toque 5 vezes na logo.
 
 ---
 
-## Próximos Passos
+## Gerando o Arquivo de Instalação
 
-* Backend com autenticação, amigos, desafios e cálculo do ranking.
-* Pontuação automática da comunidade a partir dos treinos concluídos e das metas de calorias.
-* Base de alimentos real em português (por exemplo, a TACO) com macros por alimento.
-* Catálogo de exercícios com imagens e instruções.
-* Persistência dos dados do usuário e notificações.
-* Atualizar o diagrama de casos de uso com a aba Comunidade.
+**APK assinado, na nuvem (EAS Build).** Requer uma conta na Expo, que cria e guarda a chave de assinatura. Antes, ajuste em `Mobile/eas.json` o endereço da API.
+
+```bash
+cd Mobile
+npx eas-cli@latest build --platform android --profile preview
+```
+
+**APK local, apenas para testes** (assinado com a chave de depuração):
+
+```bash
+cd Mobile
+npx expo prebuild --platform android
+cd android
+./gradlew assembleRelease
+```
+
+O arquivo é criado em `Mobile/android/app/build/outputs/apk/release/`. No Windows, use `.\gradlew.bat assembleRelease`.
 
 ---
 
