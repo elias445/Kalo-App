@@ -1,83 +1,192 @@
 @startuml
 skinparam shadowing false
 skinparam classAttributeIconSize 0
-skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 70
+skinparam packageStyle rectangle
 hide empty methods
+
+title Kalo - Diagrama de Classes
 
 class Usuario <<usuarios>> {
   - id : UUID <<PK>>
   - nome : String
   - email : String <<único>>
   - senha_hash : String
+  - usuario : String <<único>>
+  - codigo_convite : String <<único>>
   - sexo : String
   - idade : Integer
   - altura : Float
   - peso_atual : Float
   - objetivo : String
   - nivel_experiencia : String
+  - dias_treino : Integer
+  - dias_preferidos : String
 }
 
-class TreinoPlanejado <<treinos_planejados>> {
-  - id : UUID <<PK>>
-  - usuario_id : UUID <<FK>>
-  - dia_semana : String
-  - grupo_muscular : String
-  - nome_exercicio : String
-  - wger_exercicio_id : Integer
-  - series_planejadas : String
-  - ordem : Integer
+package "Treino" {
+  class Exercicio <<exercicios>> {
+    - id : UUID <<PK>>
+    - wger_id : Integer <<único>>
+    - nome : String
+    - nome_busca : String
+    - nome_en : String
+    - idioma : String
+    - categoria : String
+    - grupo : String
+    - musculos : JSON
+    - musculos_secundarios : JSON
+    - equipamento : JSON
+    - descricao : Text
+    - imagem_url : String
+  }
+
+  class TreinoPlanejado <<treinos_planejados>> {
+    - id : UUID <<PK>>
+    - usuario_id : UUID <<FK>>
+    - exercicio_id : UUID <<FK>>
+    - dia_semana : String
+    - grupo_muscular : String
+    - nome_exercicio : String
+    - wger_exercicio_id : Integer
+    - series_planejadas : Integer
+    - repeticoes : Integer
+    - carga_kg : Float
+    - ordem : Integer
+  }
+
+  class SessaoTreino <<sessoes_treino>> {
+    - id : UUID <<PK>>
+    - usuario_id : UUID <<FK>>
+    - data_treino : Date
+    - dia_semana : String
+    - exercicios_planejados : Integer
+    - exercicios_concluidos : Integer
+    - concluido_em : DateTime
+  }
 }
 
-class HistoricoTreino <<historico_treinos>> {
-  - id : UUID <<PK>>
-  - usuario_id : UUID <<FK>>
-  - treino_planejado_id : UUID <<FK>>
-  - data_treino : Date
-  - carga_kg : Float
-  - concluido : Boolean
+package "Alimentação e evolução" {
+  class DiarioAlimentos <<diario_alimentos>> {
+    - id : UUID <<PK>>
+    - usuario_id : UUID <<FK>>
+    - data_consumo : Date
+    - tipo_refeicao : String
+    - nome_alimento : String
+    - quantidade_gramas : Float
+    - calorias : Float
+    - carboidratos : Float
+    - proteinas : Float
+    - gorduras : Float
+  }
+
+  class Alimento <<alimentos>> {
+    - id : UUID <<PK>>
+    - nome : String
+    - nome_busca : String
+    - categoria : String
+    - fonte : String
+    - kcal_100g : Float
+    - proteina_100g : Float
+    - carboidrato_100g : Float
+    - gordura_100g : Float
+    - fibra_100g : Float
+    - nutrientes : JSON
+  }
+
+  class HistoricoMedidas <<historico_medidas>> {
+    - id : UUID <<PK>>
+    - usuario_id : UUID <<FK>>
+    - data_registro : DateTime
+    - peso_kg : Float
+    - percentual_gordura : Float
+  }
+
+  class PreferenciaNotificacao <<preferencias_notificacao>> {
+    - id : UUID <<PK>>
+    - usuario_id : UUID <<FK, único>>
+    - cafe_ativo : Boolean
+    - cafe_hora : Integer
+    - cafe_minuto : Integer
+    - lanche_manha_ativo : Boolean
+    - lanche_manha_hora : Integer
+    - lanche_manha_minuto : Integer
+    - almoco_ativo : Boolean
+    - almoco_hora : Integer
+    - almoco_minuto : Integer
+    - lanche_tarde_ativo : Boolean
+    - lanche_tarde_hora : Integer
+    - lanche_tarde_minuto : Integer
+    - jantar_ativo : Boolean
+    - jantar_hora : Integer
+    - jantar_minuto : Integer
+    - ceia_ativo : Boolean
+    - ceia_hora : Integer
+    - ceia_minuto : Integer
+  }
 }
 
-class HistoricoMedidas <<historico_medidas>> {
-  - id : UUID <<PK>>
-  - usuario_id : UUID <<FK>>
-  - data_registro : DateTime
-  - peso_kg : Float
-  - percentual_gordura : Float
+package "Comunidade" {
+  class Amizade <<amizades>> {
+    - id : UUID <<PK>>
+    - solicitante_id : UUID <<FK>>
+    - destinatario_id : UUID <<FK>>
+    - status : String <<pendente | aceita>>
+    - criado_em : DateTime
+  }
+
+  class Desafio <<desafios>> {
+    - id : UUID <<PK>>
+    - criador_id : UUID <<FK>>
+    - nome : String
+    - duracao_dias : Integer
+    - data_inicio : Date
+    - criado_em : DateTime
+  }
+
+  class DesafioParticipante <<desafio_participantes>> {
+    - id : UUID <<PK>>
+    - desafio_id : UUID <<FK>>
+    - usuario_id : UUID <<FK>>
+    - status : String <<convidado | aceito>>
+  }
+
+  class Atividade <<atividades>> {
+    - id : UUID <<PK>>
+    - usuario_id : UUID <<FK>>
+    - tipo : String
+    - acao : String
+    - detalhe : String
+    - criado_em : DateTime
+  }
+
+  class Curtida <<curtidas>> {
+    - id : UUID <<PK>>
+    - atividade_id : UUID <<FK>>
+    - usuario_id : UUID <<FK>>
+  }
 }
 
-class DiarioAlimentos <<diario_alimentos>> {
-  - id : UUID <<PK>>
-  - usuario_id : UUID <<FK>>
-  - data_consumo : Date
-  - tipo_refeicao : String
-  - nome_alimento : String
-  - quantidade_gramas : Float
-  - calorias : Float
-  - carboidratos : Float
-  - proteinas : Float
-  - gorduras : Float
-}
-
-class Alimento <<alimentos>> {
-  - id : UUID <<PK>>
-  - nome : String
-  - nome_busca : String
-  - categoria : String
-  - fonte : String
-  - kcal_100g : Float
-  - proteina_100g : Float
-  - carboidrato_100g : Float
-  - gordura_100g : Float
-  - fibra_100g : Float
-  - nutrientes : JSON
-}
-
+' Treino
 Usuario "1" -- "0..*" TreinoPlanejado : planeja
-Usuario "1" -- "0..*" HistoricoTreino : realiza
-Usuario "1" -- "0..*" HistoricoMedidas : registra
-Usuario "1" -- "0..*" DiarioAlimentos : consome
-TreinoPlanejado "1" -- "0..*" HistoricoTreino : é executado em
+Usuario "1" -- "0..*" SessaoTreino : conclui
+Exercicio "0..1" -- "0..*" TreinoPlanejado : é usado em
 
-DiarioAlimentos .. Alimento : consulta
+' Alimentação e evolução
+Usuario "1" -- "0..*" DiarioAlimentos : consome
+Usuario "1" -- "0..*" HistoricoMedidas : registra
+Usuario "1" -- "0..1" PreferenciaNotificacao : configura
+DiarioAlimentos ..> Alimento : consulta
+
+' Comunidade
+Usuario "1" -- "0..*" Amizade : solicita
+Usuario "1" -- "0..*" Amizade : recebe
+Usuario "1" -- "0..*" Desafio : cria
+Desafio "1" *-- "1..*" DesafioParticipante : possui
+Usuario "1" -- "0..*" DesafioParticipante : participa
+Usuario "1" -- "0..*" Atividade : publica
+Atividade "1" -- "0..*" Curtida : recebe
+Usuario "1" -- "0..*" Curtida : faz
 
 @enduml
