@@ -9,7 +9,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.255.103:8000"
+        "EXPO_PUBLIC_API_URL": "https://kalo-api-7o9s.onrender.com"
       },
       "channel": "preview"
     }

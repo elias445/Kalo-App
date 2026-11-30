@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEY = '@kalo_api_url';
-const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || "http://192.168.255.103:8000";
+const DEFAULT_API_URL = process.env.EXPO_PUBLIC_API_URL || "https://kalo-api-7o9s.onrender.com";
 
 let currentApiUrl = DEFAULT_API_URL.trim().replace(/\/+$/, '');
 
