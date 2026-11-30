@@ -1,7 +1,33 @@
 from typing import List, Literal, Optional
-from pydantic import BaseModel, Field, UUID4
+from pydantic import BaseModel, Field, UUID4, field_validator
 
 DiaSemana = Literal["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+GrupoMuscular = Literal["Peito", "Costas", "Pernas", "Ombros", "Bíceps", "Tríceps", "Abdômen", "Panturrilha", "Cardio"]
+
+
+# O que treinar em um dia (lista vazia = descanso)
+class DiaEscolhido(BaseModel):
+    dia_semana: DiaSemana
+    grupos: List[GrupoMuscular] = Field(..., max_length=9)
+
+    @field_validator("grupos")
+    @classmethod
+    def sem_grupos_repetidos(cls, grupos):
+        if len(set(grupos)) != len(grupos):
+            raise ValueError("Há grupos repetidos")
+        return grupos
+
+
+# Dias que o usuário quer mudar na semana (os que não vierem ficam como estão)
+class SemanaEscolhida(BaseModel):
+    dias: List[DiaEscolhido] = Field(..., min_length=1, max_length=7)
+
+    @field_validator("dias")
+    @classmethod
+    def sem_dias_repetidos(cls, dias):
+        if len({d.dia_semana for d in dias}) != len(dias):
+            raise ValueError("Há dias repetidos")
+        return dias
 
 
 # Dados recebidos ao adicionar um exercício ao plano (o usuário vem do token)

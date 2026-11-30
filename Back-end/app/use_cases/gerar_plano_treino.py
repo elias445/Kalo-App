@@ -34,6 +34,7 @@ SESSOES: Dict[str, List[Tuple[str, int]]] = {
 
 # Sessões de cada divisão semanal, na ordem em que aparecem: (sessão, variante). A variante 1 troca os exercícios
 SEQUENCIAS: Dict[int, List[Tuple[str, int]]] = {
+    1: [("Corpo inteiro A", 0)],
     2: [("Corpo inteiro A", 0), ("Corpo inteiro B", 0)],
     3: [("Empurrar", 0), ("Costas e Bíceps", 0), ("Pernas e Abdômen", 0)],
     4: [("Peito e Tríceps", 0), ("Costas e Bíceps", 0), ("Pernas", 0), ("Ombros e Abdômen", 0)],
@@ -46,6 +47,15 @@ SEQUENCIAS: Dict[int, List[Tuple[str, int]]] = {
         ("Costas e Bíceps", 1),
         ("Pernas e Abdômen", 1),
     ],
+    7: [
+        ("Empurrar", 0),
+        ("Costas e Bíceps", 0),
+        ("Pernas e Abdômen", 0),
+        ("Empurrar", 1),
+        ("Costas e Bíceps", 1),
+        ("Pernas e Abdômen", 1),
+        ("Cardio e Abdômen", 0),
+    ],
 }
 
 # Dias da semana, começando na segunda-feira
@@ -53,18 +63,20 @@ SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
 
 # Dias usados quando o usuário só informou quantos dias quer treinar
 DIAS_PADRAO: Dict[int, List[str]] = {
+    1: ["Seg"],
     2: ["Seg", "Qui"],
     3: ["Seg", "Qua", "Sex"],
     4: ["Seg", "Ter", "Qui", "Sex"],
     5: ["Seg", "Ter", "Qua", "Qui", "Sex"],
     6: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+    7: SEMANA,
 }
 
 
 # Dias da semana em que o usuário vai treinar (os escolhidos por ele ou, se não escolheu, os padrão)
 def _dias_do_usuario(usuario: UsuarioModel) -> List[str]:
     escolhidos = [d for d in (usuario.dias_preferidos or "").split(",") if d in SEMANA]
-    if 2 <= len(set(escolhidos)) <= 6:
+    if escolhidos:
         return sorted(set(escolhidos), key=SEMANA.index)
     return DIAS_PADRAO.get(usuario.dias_treino or 0, DIAS_PADRAO[5])
 
@@ -111,7 +123,11 @@ def _montar_dia(db: Session, sessao: str, variante: int, parametros: dict, indic
     receita = SESSOES[sessao][: parametros["quantidade"]]
     if parametros["cardio"] and not sessao.startswith("Cardio"):
         receita = receita + [("Cardio", indice_dia)]
+    return executar_receita(db, receita, variante, parametros, usados, treino)
 
+
+# Escolhe um exercício para cada (grupo, posição) da receita
+def executar_receita(db: Session, receita: list, variante: int, parametros: dict, usados: set, treino: list):
     for grupo, posicao in receita:
         termos = TERMOS[grupo]
         termo = termos[(posicao + variante) % len(termos)]

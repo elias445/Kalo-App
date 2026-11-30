@@ -6,13 +6,14 @@ from pydantic import UUID4
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.schemas.sessao_treino import FrequenciaResponse, SessaoTreinoCreate, SessaoTreinoResponse
-from app.schemas.treino_planejado import TreinoPlanejadoCreate, TreinoPlanejadoResponse, TreinoPlanejadoUpdate
+from app.schemas.treino_planejado import SemanaEscolhida, TreinoPlanejadoCreate, TreinoPlanejadoResponse, TreinoPlanejadoUpdate
 from app.security import obter_usuario_logado
 from app.use_cases.adicionar_exercicio_plano import adicionar_exercicio_plano
 from app.use_cases.atualizar_exercicio_plano import atualizar_exercicio_plano
 from app.use_cases.consultar_frequencia import consultar_frequencia
 from app.use_cases.gerar_plano_treino import gerar_plano_treino
 from app.use_cases.listar_plano_treino import listar_plano_treino
+from app.use_cases.montar_semana_treino import montar_semana_treino
 from app.use_cases.registrar_treino_concluido import registrar_treino_concluido
 from app.use_cases.remover_exercicio_plano import remover_exercicio_plano
 
@@ -65,6 +66,16 @@ def frequencia_de_treino(
     usuario_id_logado: str = Depends(obter_usuario_logado),
 ):
     return consultar_frequencia(db=db, usuario_id=uuid.UUID(usuario_id_logado), mes=mes, hoje=hoje)
+
+
+# PUT /treinos/semana: o usuário escolhe os grupos de cada dia (precisa vir antes da rota com {id})
+@router.put("/semana", response_model=List[TreinoPlanejadoResponse])
+def escolher_semana(
+    dados: SemanaEscolhida,
+    db: Session = Depends(get_db),
+    usuario_id_logado: str = Depends(obter_usuario_logado),
+):
+    return montar_semana_treino(db=db, usuario_id=uuid.UUID(usuario_id_logado), dados=dados)
 
 
 # PUT /treinos/{id}: troca o exercício ou altera séries, repetições e carga

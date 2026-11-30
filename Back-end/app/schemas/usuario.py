@@ -53,7 +53,7 @@ class UsuarioPerfilUpdate(BaseModel):
     altura: float = Field(..., ge=100, le=250)
     objetivo: str
     nivel_experiencia: Optional[Literal["Iniciante", "Intermediário", "Avançado"]] = None
-    dias_semana: Optional[List[DiaSemana]] = Field(None, min_length=2, max_length=6)
+    dias_semana: Optional[List[DiaSemana]] = Field(None, min_length=1, max_length=7)
 
     @field_validator("dias_semana")
     @classmethod
@@ -74,14 +74,14 @@ class TokenResponse(BaseModel):
 
 # Dados biométricos recebidos no onboarding
 class UsuarioOnboarding(BaseModel):
-    sexo: str
+    sexo: str = Field(..., min_length=1)
     idade: int
     altura: float
     peso_atual: float
-    objetivo: str
-    nivel_experiencia: Literal["Iniciante", "Intermediário", "Avançado"] = "Iniciante"
-    dias_treino: int = Field(4, ge=2, le=6)
-    dias_semana: Optional[List[DiaSemana]] = Field(None, min_length=2, max_length=6)
+    objetivo: str = Field(..., min_length=1)
+    nivel_experiencia: Literal["Iniciante", "Intermediário", "Avançado"]
+    dias_treino: int = Field(..., ge=1, le=7)
+    dias_semana: Optional[List[DiaSemana]] = Field(None, min_length=1, max_length=7)
 
     @field_validator("dias_semana")
     @classmethod
