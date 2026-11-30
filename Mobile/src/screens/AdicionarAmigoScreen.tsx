@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Hash, Send, Share2, UserPlus } from 'lucide-react-native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
-import Field from '../components/Field';
+import Field, { TECLADO_SEM_MEMORIA } from '../components/Field';
 import HeroCard from '../components/HeroCard';
 import { GradientButton } from '../components/Buttons';
 import { Avatar, BackButton, SectionLabel } from '../components/UI';
@@ -113,6 +113,7 @@ export default function AdicionarAmigoScreen() {
         onChangeText={(texto) => setBusca(limparUsuario(texto))}
         autoCapitalize="none"
         autoCorrect={false}
+        keyboardType={TECLADO_SEM_MEMORIA}
       />
       <View style={{ gap: 10 }} className="mt-3 mb-8">
         {busca.length >= 2 && resultados.length === 0 && (
@@ -150,6 +151,7 @@ export default function AdicionarAmigoScreen() {
             onChangeText={(texto) => setCodigo(texto.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))}
             autoCapitalize="characters"
             autoCorrect={false}
+            keyboardType={TECLADO_SEM_MEMORIA}
             onSubmitEditing={usarCodigo}
           />
         </View>

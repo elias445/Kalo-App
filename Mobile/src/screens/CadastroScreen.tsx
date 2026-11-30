@@ -3,7 +3,7 @@ import { Text, View, TouchableOpacity, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { User, Mail, Lock, ArrowRight } from 'lucide-react-native';
 import Screen from '../components/Screen';
-import Field from '../components/Field';
+import Field, { TECLADO_SEM_MEMORIA } from '../components/Field';
 import { GradientButton } from '../components/Buttons';
 import { BackButton, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
@@ -149,6 +149,7 @@ export default function CadastroScreen() {
             onChangeText={(texto) => setUsuario(limparUsuario(texto))}
             autoCapitalize="none"
             autoCorrect={false}
+            keyboardType={TECLADO_SEM_MEMORIA}
           />
           <Text className="text-xs mt-2 px-1" style={{ color: aviso.cor }}>{aviso.texto}</Text>
         </View>

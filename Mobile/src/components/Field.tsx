@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TextInputProps } from 'react-native';
+import { View, Text, TextInput, TextInputProps, Platform } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { colors } from '../theme';
+
+// Para campos que o app reescreve enquanto a pessoa digita (ex.: força minúsculas). No Android, o teclado
+// guarda a palavra em digitação e, ao perceber a troca, reinsere o texto, duplicando as letras.
+// Este tipo de teclado não guarda a palavra
+export const TECLADO_SEM_MEMORIA = Platform.OS === 'android' ? 'visible-password' : 'default';
 
 type Props = TextInputProps & {
   label?: string;
