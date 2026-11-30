@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View, TouchableOpacity, Alert, Modal, TextInput } from 'react-native';
+import { Text, View, TouchableOpacity, Alert, Modal, TextInput, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react-native';
 import Screen from '../components/Screen';
@@ -124,11 +124,14 @@ export default function LoginScreen() {
     <Screen contentStyle={{ flexGrow: 1, justifyContent: 'center' }}>
       <View className="items-center mb-10">
         <TouchableOpacity onPress={handleTitleTap} activeOpacity={0.9}>
-          <View className="flex-row items-end mt-6">
-            <Text className="text-white text-5xl font-extrabold" style={{ letterSpacing: -1 }}>Kalo</Text>
-          </View>
+          <Image
+            source={require('../../assets/logo-horizontal.png')}
+            style={{ width: 250, height: 250 * (700 / 1562), marginTop: 24 }}
+            resizeMode="contain"
+            accessibilityLabel="Kalo"
+          />
         </TouchableOpacity>
-        <Text className="text-muted text-xs font-bold mt-2" style={{ letterSpacing: 2.5 }}>PERFORMANCE & NUTRIÇÃO</Text>
+        <Text className="text-muted text-xs font-bold mt-3" style={{ letterSpacing: 2.5 }}>PERFORMANCE & NUTRIÇÃO</Text>
       </View>
 
       <View style={{ gap: 18 }}>
