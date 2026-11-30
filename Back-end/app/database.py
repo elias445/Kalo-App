@@ -13,7 +13,8 @@ SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
 
 
 # Conexão com o PostgreSQL
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
+# pool_pre_ping testa a conexão antes de usar, porque bancos hospedados (Neon) derrubam conexões paradas
+engine = create_engine(SQLALCHEMY_DATABASE_URL, pool_pre_ping=True)
 
 # Fábrica de sessões para conversar com o banco
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
