@@ -25,6 +25,8 @@ import ComunidadeScreen from './src/screens/ComunidadeScreen';
 import AdicionarAmigoScreen from './src/screens/AdicionarAmigoScreen';
 import NovoDesafioScreen from './src/screens/NovoDesafioScreen';
 import EditarPerfilScreen from './src/screens/EditarPerfilScreen';
+import ConfiguracoesScreen from './src/screens/ConfiguracoesScreen';
+import LembretesScreen from './src/screens/LembretesScreen';
 import RegistrarPesoScreen from './src/screens/RegistrarPesoScreen';
 import CronogramaTreinoScreen from './src/screens/CronogramaTreinoScreen';
 import EditarExercicioScreen from './src/screens/EditarExercicioScreen';
@@ -118,6 +120,8 @@ function NavegadorRaiz() {
             <Stack.Screen name="DetalheExercicio" component={DetalheExercicioScreen} />
             <Stack.Screen name="RegistrarPeso" component={RegistrarPesoScreen} />
             <Stack.Screen name="EditarPerfil" component={EditarPerfilScreen} />
+            <Stack.Screen name="Configuracoes" component={ConfiguracoesScreen} />
+            <Stack.Screen name="Lembretes" component={LembretesScreen} />
             <Stack.Screen name="AdicionarAmigo" component={AdicionarAmigoScreen} />
             <Stack.Screen name="NovoDesafio" component={NovoDesafioScreen} />
           </>

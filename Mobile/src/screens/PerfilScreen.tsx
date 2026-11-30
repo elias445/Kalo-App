@@ -1,35 +1,14 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, useWindowDimensions, Switch, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { LinearGradient } from 'expo-linear-gradient';
-import { User, LogOut, Pencil, ScanFace, Plus, Dumbbell, Flame, TrendingDown, TrendingUp, Bell, Clock } from 'lucide-react-native';
+import { User, Settings, Plus, Dumbbell, Flame, TrendingDown, TrendingUp } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import { Badge, IconButton, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
-import { apiFetch } from '../services/api';
-import { configurarLembretesDiarios, PreferenciasNotificacao, PREFERENCIAS_PADRAO } from '../services/notifications';
 import { colors, gradients, glow } from '../theme';
-
-// Refeições configuráveis no perfil (mesmo padrão da tela de onboarding)
-type ChaveRefeicao = {
-  nome: string;
-  emoji: string;
-  ativo: keyof PreferenciasNotificacao;
-  hora: keyof PreferenciasNotificacao;
-  minuto: keyof PreferenciasNotificacao;
-};
-const REFEICOES_PERFIL: ChaveRefeicao[] = [
-  { nome: 'Café da Manhã', emoji: '☕', ativo: 'cafe_ativo', hora: 'cafe_hora', minuto: 'cafe_minuto' },
-  { nome: 'Lanche da Manhã', emoji: '🍎', ativo: 'lanche_manha_ativo', hora: 'lanche_manha_hora', minuto: 'lanche_manha_minuto' },
-  { nome: 'Almoço', emoji: '🥗', ativo: 'almoco_ativo', hora: 'almoco_hora', minuto: 'almoco_minuto' },
-  { nome: 'Lanche da Tarde', emoji: '🥪', ativo: 'lanche_tarde_ativo', hora: 'lanche_tarde_hora', minuto: 'lanche_tarde_minuto' },
-  { nome: 'Jantar', emoji: '🍽️', ativo: 'jantar_ativo', hora: 'jantar_hora', minuto: 'jantar_minuto' },
-  { nome: 'Ceia', emoji: '🥛', ativo: 'ceia_ativo', hora: 'ceia_hora', minuto: 'ceia_minuto' },
-];
-const ajustarHora = (h: number, delta: number) => ((h + delta + 24) % 24);
-const ajustarMinuto = (m: number, delta: number) => ((m + delta + 60) % 60);
 
 // Nomes dos meses para o calendário
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -39,75 +18,21 @@ const CABECALHO_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 // Peso com 1 casa decimal e vírgula
 const formatarKg = (n: number) => n.toFixed(1).replace('.', ',');
 
-// Tela de perfil: peso, estatísticas, frequência de treino e lembretes de refeição
+// Tela de perfil: peso, estatísticas e frequência de treino
 export default function PerfilScreen() {
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const { perfil, pesos, pesoAtual, frequencia, carregarFrequencia, carregarPesosUsuario, biometriaHabilitada, habilitarBiometria, encerrarSessao, usuarioId } = useApp();
-
-  // Estado das preferências de notificação
-  const [prefs, setPrefs] = useState<PreferenciasNotificacao>({ ...PREFERENCIAS_PADRAO });
-  const [salvandoPrefs, setSalvandoPrefs] = useState(false);
+  const { perfil, pesos, pesoAtual, frequencia, carregarFrequencia, carregarPesosUsuario, usuarioId, amizades } = useApp();
+  // @ do usuário (chega do servidor junto com os dados da comunidade)
+  const meuUsuario = amizades.eu?.usuario;
 
   // Atualiza a frequência e o histórico de peso sempre que a aba é aberta
   useFocusEffect(
     useCallback(() => {
       carregarFrequencia();
-      if (usuarioId) {
-        carregarPesosUsuario(usuarioId);
-        // Carrega as preferências de notificação do servidor
-        apiFetch(`/notificacoes/${usuarioId}`)
-          .then((dados) => { if (dados) setPrefs(dados as PreferenciasNotificacao); })
-          .catch(() => { }); // Silencia: mantém os padrões
-      }
+      if (usuarioId) carregarPesosUsuario(usuarioId);
     }, [carregarFrequencia, carregarPesosUsuario, usuarioId])
   );
-
-  // Encerra a sessão e o Auth Gate volta para login
-  const handleLogout = async () => {
-    await encerrarSessao();
-  };
-
-  // Ativa ou informa que biometria já está ligada
-  const handleBiometria = () => {
-    if (biometriaHabilitada) {
-      Alert.alert('Biometria', 'A autenticação por biometria já está ativada.');
-    } else {
-      habilitarBiometria();
-    }
-  };
-
-  // Alterna o toggle de ativo/desativado de um lembrete
-  const alternarAtivo = (chave: keyof PreferenciasNotificacao) => {
-    setPrefs((p) => ({ ...p, [chave]: !p[chave] }));
-  };
-
-  // Altera a hora de um lembrete
-  const alterarHora = (chave: keyof PreferenciasNotificacao, delta: number) => {
-    setPrefs((p) => ({ ...p, [chave]: ajustarHora(p[chave] as number, delta) }));
-  };
-
-  const alterarMinuto = (chave: keyof PreferenciasNotificacao, delta: number) => {
-    setPrefs((p) => ({ ...p, [chave]: ajustarMinuto(p[chave] as number, delta) }));
-  };
-
-  // Salva as preferências e reagenda os lembretes
-  const salvarPreferencias = async () => {
-    if (!usuarioId) return;
-    setSalvandoPrefs(true);
-    try {
-      await apiFetch('/notificacoes/', {
-        method: 'PUT',
-        body: JSON.stringify({ usuario_id: usuarioId, ...prefs }),
-      });
-      await configurarLembretesDiarios(usuarioId);
-      Alert.alert('Lembretes', 'Lembretes atualizados com sucesso!');
-    } catch {
-      Alert.alert('Erro', 'Não foi possível salvar os lembretes. Tente novamente.');
-    } finally {
-      setSalvandoPrefs(false);
-    }
-  };
 
   // Dados e medidas do gráfico de peso
   const valores = pesos.map((p) => p.value);
@@ -144,18 +69,12 @@ export default function PerfilScreen() {
   return (
     <Screen tabbed>
       <View className="flex-row justify-between items-center mb-6">
-        <IconButton onPress={() => navigation.navigate('EditarPerfil')}>
-          <Pencil color={colors.muted} size={18} strokeWidth={2} />
-        </IconButton>
+        {/* Espaço do tamanho do botão da direita, para o título ficar no meio */}
+        <View style={{ width: 44 }} />
         <SectionLabel tone="muted">Perfil de atleta</SectionLabel>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <IconButton onPress={handleBiometria}>
-            <ScanFace color={biometriaHabilitada ? colors.cyan : colors.muted} size={18} strokeWidth={2} />
-          </IconButton>
-          <IconButton onPress={handleLogout} style={{ borderColor: 'rgba(244,63,94,0.3)' }}>
-            <LogOut color={colors.danger} size={18} strokeWidth={2} style={{ marginLeft: 2 }} />
-          </IconButton>
-        </View>
+        <IconButton onPress={() => navigation.navigate('Configuracoes')}>
+          <Settings color={colors.muted} size={20} strokeWidth={2} />
+        </IconButton>
       </View>
 
       <View className="items-center mb-6">
@@ -171,7 +90,8 @@ export default function PerfilScreen() {
         <View className="flex-row items-center mt-5" style={{ gap: 6 }}>
           <Text className="text-white text-2xl font-extrabold">{perfil.nome}</Text>
         </View>
-        <Text className="text-cyan text-xs font-bold mt-1.5">Meta: {perfil.objetivo}</Text>
+        {meuUsuario ? <Text className="text-muted text-sm font-bold mt-1" selectable>@{meuUsuario}</Text> : null}
+        <Text className="text-cyan text-xs font-bold mt-2">Meta: {perfil.objetivo}</Text>
       </View>
 
       <View className="flex-row mb-4" style={{ gap: 10 }}>
@@ -305,93 +225,6 @@ export default function PerfilScreen() {
             <Text className="text-cyan font-extrabold text-xl mt-1">{sequencia} <Text className="text-muted text-xs">{sequencia === 1 ? 'dia' : 'dias'}</Text></Text>
           </View>
         </View>
-      </Card>
-
-      {/* ── Seção: Lembretes de Refeição ── */}
-      <Card className="p-[18px] mt-4 mb-4">
-        <View className="flex-row justify-between items-center mb-4">
-          <SectionLabel tone="muted">Lembretes de refeição</SectionLabel>
-          <Bell size={16} color={colors.muted} strokeWidth={2} />
-        </View>
-
-        <View style={{ gap: 10 }}>
-          {REFEICOES_PERFIL.map((r) => {
-            const ativo = prefs[r.ativo] as boolean;
-            const hora = prefs[r.hora] as number;
-            const minuto = prefs[r.minuto] as number;
-            return (
-              <View
-                key={r.nome}
-                style={{
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: ativo ? 'rgba(0,209,255,0.25)' : colors.line,
-                  backgroundColor: ativo ? 'rgba(0,209,255,0.04)' : 'transparent',
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  opacity: ativo ? 1 : 0.55,
-                }}
-              >
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center" style={{ gap: 8 }}>
-                    <Text style={{ fontSize: 16 }}>{r.emoji}</Text>
-                    <Text className="text-white font-bold text-sm">{r.nome}</Text>
-                    {ativo && (
-                      <Text className="text-muted text-xs">
-                        {String(hora).padStart(2, '0')}:{String(minuto).padStart(2, '0')}
-                      </Text>
-                    )}
-                  </View>
-                  <Switch
-                    value={ativo}
-                    onValueChange={() => alternarAtivo(r.ativo)}
-                    trackColor={{ false: colors.line, true: colors.cyan }}
-                    thumbColor={ativo ? colors.ink : colors.muted}
-                  />
-                </View>
-                {ativo && (
-                  <View className="flex-row items-center justify-center mt-2" style={{ gap: 6 }}>
-                    <Clock size={12} color={colors.dim} />
-                    <View className="flex-row items-center" style={{ gap: 4 }}>
-                      <TouchableOpacity onPress={() => alterarHora(r.hora, -1)} className="px-2 py-0.5" activeOpacity={0.7}>
-                        <Text className="text-cyan font-bold text-base">‹</Text>
-                      </TouchableOpacity>
-                      <Text className="text-white font-extrabold text-xs w-6 text-center">{String(hora).padStart(2, '0')}</Text>
-                      <TouchableOpacity onPress={() => alterarHora(r.hora, 1)} className="px-2 py-0.5" activeOpacity={0.7}>
-                        <Text className="text-cyan font-bold text-base">›</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <Text className="text-muted text-xs font-bold">:</Text>
-                    <View className="flex-row items-center" style={{ gap: 4 }}>
-                      <TouchableOpacity onPress={() => alterarMinuto(r.minuto, -5)} className="px-2 py-0.5" activeOpacity={0.7}>
-                        <Text className="text-cyan font-bold text-base">‹</Text>
-                      </TouchableOpacity>
-                      <Text className="text-white font-extrabold text-xs w-6 text-center">{String(minuto).padStart(2, '0')}</Text>
-                      <TouchableOpacity onPress={() => alterarMinuto(r.minuto, 5)} className="px-2 py-0.5" activeOpacity={0.7}>
-                        <Text className="text-cyan font-bold text-base">›</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-        </View>
-
-        <TouchableOpacity
-          onPress={salvarPreferencias}
-          activeOpacity={0.8}
-          className="mt-5 items-center justify-center"
-          style={{
-            height: 48, borderRadius: 16,
-            backgroundColor: salvandoPrefs ? colors.surface : 'rgba(0,209,255,0.12)',
-            borderWidth: 1, borderColor: 'rgba(0,209,255,0.3)',
-          }}
-        >
-          <Text className="text-cyan font-bold text-sm">
-            {salvandoPrefs ? 'Salvando...' : 'Salvar lembretes'}
-          </Text>
-        </TouchableOpacity>
       </Card>
     </Screen>
   );
