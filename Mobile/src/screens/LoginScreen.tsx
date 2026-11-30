@@ -182,7 +182,8 @@ export default function LoginScreen() {
         animationType="fade"
         onRequestClose={() => setModalApiVisible(false)}
       >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 24 }}>
+        {/* A janela fica no alto para o teclado não cobrir o campo nem os botões */}
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', padding: 24, paddingTop: 64 }}>
           <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 24, borderWidth: 1, borderColor: colors.line }}>
             <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', marginBottom: 8 }}>Configurar URL da API</Text>
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 16 }}>Digite o endereço IP e porta do backend (ex: http://192.168.1.50:8000):</Text>

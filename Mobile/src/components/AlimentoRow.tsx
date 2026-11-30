@@ -63,7 +63,8 @@ export default function AlimentoRow({ nome, legenda, kcal, gramas, onGramasChang
               keyboardType="numeric"
               selectionColor={colors.cyan}
               className="text-white font-extrabold text-sm text-right"
-              style={{ width: 40, padding: 0 }}
+              // Ocupa a altura toda da caixa, para a rolagem mostrá-la inteira acima do teclado
+              style={{ width: 40, height: '100%', padding: 0 }}
             />
             <Text className="text-muted text-xs ml-1">g</Text>
           </View>
