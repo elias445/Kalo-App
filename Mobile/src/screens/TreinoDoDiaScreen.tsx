@@ -9,7 +9,7 @@ import RingProgress from '../components/RingProgress';
 import { GradientButton } from '../components/Buttons';
 import { BackButton, Badge, IconButton, InfoChip, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
-import { diaDeHoje, estimarTreino, formatarCarga } from '../data/treino';
+import { diaDeHoje, estimarTreino, formatarCarga, tamanhoDoTitulo } from '../data/treino';
 import { colors } from '../theme';
 
 // Tela do treino do dia com checklist de exercícios
@@ -77,7 +77,7 @@ export default function TreinoDoDiaScreen() {
       <HeroCard style={{ marginBottom: 24 }} contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View className="flex-1">
           <SectionLabel dot>{dia === diaDeHoje() ? 'Treino de hoje' : 'Treino'}</SectionLabel>
-          <Text className="text-white font-extrabold mt-2" style={{ fontSize: 26, lineHeight: 32 }}>{treino.titulo}</Text>
+          <Text className="text-white font-extrabold mt-2" style={tamanhoDoTitulo(treino.titulo)}>{treino.titulo}</Text>
           <View className="flex-row flex-wrap mt-4" style={{ gap: 8 }}>
             <InfoChip icon={<Clock color={colors.cyan} size={13} strokeWidth={2.4} />} texto={`${estimativa.minutos} min`} />
             <InfoChip icon={<Flame color={colors.cyan} size={13} strokeWidth={2.4} />} texto={`~${estimativa.kcal} kcal`} />

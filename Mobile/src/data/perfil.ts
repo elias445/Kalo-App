@@ -9,7 +9,7 @@ export const DIAS_TREINO = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 // Dias usados quando só se sabe quantos dias o usuário treina
 export const diasPadrao = (quantidade: number) =>
-  ({ 2: ['Seg', 'Qui'], 3: ['Seg', 'Qua', 'Sex'], 4: ['Seg', 'Ter', 'Qui', 'Sex'], 5: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], 6: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] } as Record<number, string[]>)[quantidade];
+  ({ 1: ['Seg'], 2: ['Seg', 'Qui'], 3: ['Seg', 'Qua', 'Sex'], 4: ['Seg', 'Ter', 'Qui', 'Sex'], 5: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'], 6: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], 7: DIAS_TREINO } as Record<number, string[]>)[quantidade];
 
 // Objetivos e o ajuste diário de calorias de cada um
 export const OBJETIVOS = [

@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pencil, Plus, Moon, Clock, Flame, Layers, Dumbbell, Check } from 'lucide-react-native';
+import { Pencil, Plus, Moon, Clock, Flame, Layers, Dumbbell, Check, CalendarDays } from 'lucide-react-native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import { GradientButton, OutlineButton } from '../components/Buttons';
 import { Badge, IconButton, IconTile, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
-import { DIAS, diaDeHoje, estimarTreino } from '../data/treino';
+import { DIAS, diaDeHoje, estimarTreino, tamanhoDoTitulo } from '../data/treino';
 import { colors, gradients, glow } from '../theme';
 
 // Pílula com ícone e texto
@@ -54,6 +54,13 @@ export default function CronogramaTreinoScreen() {
           <Plus color="#FFFFFF" size={22} strokeWidth={2.2} />
         </IconButton>
       </View>
+
+      <OutlineButton
+        label="Escolher o treino de cada dia"
+        icon={<CalendarDays color={colors.cyan} size={18} strokeWidth={2.4} />}
+        onPress={() => navigation.navigate('TreinoPorDia')}
+        style={{ marginBottom: 20, height: 48 }}
+      />
 
       <View className="flex-row mb-7" style={{ gap: 6 }}>
         {DIAS.map((dia, i) => {
@@ -109,7 +116,7 @@ export default function CronogramaTreinoScreen() {
             {descanso ? <Moon color="#FFFFFF" size={120} strokeWidth={1.4} /> : <Dumbbell color="#FFFFFF" size={120} strokeWidth={1.4} />}
           </View>
           <SectionLabel dot>{diaSelecionado === hoje ? 'Treino de hoje' : 'Divisão do dia'}</SectionLabel>
-          <Text className="text-white font-extrabold mt-2" style={{ fontSize: 30, lineHeight: 36 }}>{treino.titulo}</Text>
+          <Text className="text-white font-extrabold mt-2" style={tamanhoDoTitulo(treino.titulo)}>{treino.titulo}</Text>
           {descanso ? (
             <Text className="text-muted text-sm mt-3">Dia de recuperação. Seu corpo cresce no descanso.</Text>
           ) : (

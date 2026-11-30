@@ -52,45 +52,52 @@ export default function Field({ label, icon: Icon, right, labelRight, prefixo, o
 }
 
 // Linha com campo numérico e unidade (idade, altura, peso)
-export function NumberRow({ icon: Icon, title, hint, unit, value, onChangeText }: {
+export function NumberRow({ icon: Icon, title, hint, unit, value, onChangeText, erro }: {
   icon?: LucideIcon;
   title: string;
   hint?: string;
   unit: string;
   value: string;
   onChangeText: (v: string) => void;
+  // Aviso em vermelho abaixo da linha (campo obrigatório ou valor inválido)
+  erro?: string;
 }) {
   return (
-    <View
-      className="flex-row items-center justify-between px-5 py-4"
-      style={{ borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface }}
-    >
-      <View className="flex-row items-center flex-1 mr-3" style={{ gap: 12 }}>
-        {Icon && (
-          <View
-            className="items-center justify-center"
-            style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(0,209,255,0.10)', borderWidth: 1, borderColor: 'rgba(0,209,255,0.25)' }}
-          >
-            <Icon color={colors.cyan} size={19} strokeWidth={2} />
+    <View>
+      <View
+        className="flex-row items-center justify-between px-5 py-4"
+        style={{ borderRadius: 20, borderWidth: 1, borderColor: erro ? colors.danger : colors.line, backgroundColor: colors.surface }}
+      >
+        <View className="flex-row items-center flex-1 mr-3" style={{ gap: 12 }}>
+          {Icon && (
+            <View
+              className="items-center justify-center"
+              style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(0,209,255,0.10)', borderWidth: 1, borderColor: 'rgba(0,209,255,0.25)' }}
+            >
+              <Icon color={colors.cyan} size={19} strokeWidth={2} />
+            </View>
+          )}
+          <View className="flex-1">
+            <Text className="text-white font-bold text-base">{title}</Text>
+            {hint ? <Text className="text-dim text-xs mt-0.5" numberOfLines={1}>{hint}</Text> : null}
           </View>
-        )}
-        <View className="flex-1">
-          <Text className="text-white font-bold text-base">{title}</Text>
-          {hint ? <Text className="text-dim text-xs mt-0.5" numberOfLines={1}>{hint}</Text> : null}
+        </View>
+        <View className="flex-row items-center" style={{ gap: 8 }}>
+          <TextInput
+            value={value}
+            onChangeText={onChangeText}
+            keyboardType="decimal-pad"
+            selectionColor={colors.cyan}
+            placeholderTextColor={colors.dim}
+            className="text-white font-extrabold text-lg text-center"
+            style={{ width: 84, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface2, paddingHorizontal: 8 }}
+          />
+          <Text className="text-muted text-sm" style={{ minWidth: 28 }}>{unit}</Text>
         </View>
       </View>
-      <View className="flex-row items-center" style={{ gap: 8 }}>
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType="decimal-pad"
-          selectionColor={colors.cyan}
-          placeholderTextColor={colors.dim}
-          className="text-white font-extrabold text-lg text-center"
-          style={{ width: 84, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface2, paddingHorizontal: 8 }}
-        />
-        <Text className="text-muted text-sm" style={{ minWidth: 28 }}>{unit}</Text>
-      </View>
+      {erro ? (
+        <Text className="text-xs font-bold mt-2 px-1" style={{ color: colors.danger }} accessibilityLiveRegion="polite">{erro}</Text>
+      ) : null}
     </View>
   );
 }

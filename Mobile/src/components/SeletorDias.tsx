@@ -3,10 +3,15 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { DIAS_TREINO } from '../data/perfil';
 import { colors } from '../theme';
 
-type Props = { selecionados: string[]; onChange: (dias: string[]) => void };
+type Props = {
+  selecionados: string[];
+  onChange: (dias: string[]) => void;
+  // Mostra o aviso em vermelho quando a pessoa tenta seguir sem escolher nenhum dia
+  erro?: boolean;
+};
 
-// Botões dos dias da semana para escolher em quais dias treinar (de 2 a 6)
-export default function SeletorDias({ selecionados, onChange }: Props) {
+// Botões dos dias da semana para escolher em quais dias treinar (de 1 a 7)
+export default function SeletorDias({ selecionados, onChange, erro = false }: Props) {
   // Marca ou desmarca um dia
   const alternar = (dia: string) =>
     onChange(selecionados.includes(dia) ? selecionados.filter((d) => d !== dia) : [...selecionados, dia]);
@@ -32,9 +37,15 @@ export default function SeletorDias({ selecionados, onChange }: Props) {
           );
         })}
       </View>
-      <Text className="text-dim text-xs mt-2">
-        {selecionados.length} {selecionados.length === 1 ? 'dia selecionado' : 'dias selecionados'}  •  escolha de 2 a 6
-      </Text>
+      {erro && selecionados.length === 0 ? (
+        <Text className="text-xs font-bold mt-2" style={{ color: colors.danger }} accessibilityLiveRegion="polite">
+          Selecione os dias de treino (de 1 a 7)
+        </Text>
+      ) : (
+        <Text className="text-dim text-xs mt-2">
+          {selecionados.length} {selecionados.length === 1 ? 'dia selecionado' : 'dias selecionados'}  •  escolha de 1 a 7
+        </Text>
+      )}
     </View>
   );
 }

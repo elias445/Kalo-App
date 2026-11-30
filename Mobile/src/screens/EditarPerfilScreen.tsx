@@ -75,8 +75,8 @@ export default function EditarPerfilScreen() {
       Alert.alert('Dados inválidos', 'Informe idade e altura válidas.');
       return;
     }
-    if (diasSemana.length < 2 || diasSemana.length > 6) {
-      Alert.alert('Dias de treino', 'Escolha de 2 a 6 dias da semana para treinar.');
+    if (diasSemana.length === 0) {
+      Alert.alert('Dias de treino', 'Escolha de 1 a 7 dias da semana para treinar.');
       return;
     }
     if (refazPlano) {
@@ -151,7 +151,7 @@ export default function EditarPerfilScreen() {
       <View className="mt-7 mb-3">
         <SectionLabel tone="muted">Dias de treino</SectionLabel>
       </View>
-      <SeletorDias selecionados={diasSemana} onChange={setDiasSemana} />
+      <SeletorDias selecionados={diasSemana} onChange={setDiasSemana} erro={diasSemana.length === 0} />
 
       {refazPlano && (
         <Text className="text-muted text-xs text-center mt-6">O plano de treino será refeito ao salvar.</Text>

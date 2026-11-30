@@ -68,11 +68,17 @@ export const dataLocal = (data = new Date()) =>
 // Dias da semana (domingo é o índice 0)
 export const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-// Título do dia a partir dos grupos musculares treinados (ou descanso)
+// Título do dia com todos os grupos musculares treinados, ex.: "Peito, Tríceps & Ombros" (ou descanso)
 export const tituloDoDia = (exercicios: Exercicio[]) => {
-  const grupos = Array.from(new Set(exercicios.map((e) => e.grupo))).slice(0, 2);
-  return grupos.length ? grupos.join(' & ') : 'Descanso';
+  const grupos = Array.from(new Set(exercicios.map((e) => e.grupo)));
+  if (grupos.length === 0) return 'Descanso';
+  if (grupos.length === 1) return grupos[0];
+  return `${grupos.slice(0, -1).join(', ')} & ${grupos[grupos.length - 1]}`;
 };
+
+// Tamanho da letra do título no destaque (igual em todas as telas): diminui quando há muitos grupos
+export const tamanhoDoTitulo = (titulo: string) =>
+  titulo.length > 22 ? { fontSize: 20, lineHeight: 26 } : { fontSize: 28, lineHeight: 34 };
 
 // Plano com todos os dias de descanso
 export const planoVazio = (): Record<string, DiaTreino> =>
@@ -103,6 +109,17 @@ export const montarPlano = (itens: TreinoApi[]): Record<string, DiaTreino> => {
   for (const dia of DIAS) plano[dia].titulo = tituloDoDia(plano[dia].exercicios);
   return plano;
 };
+
+// Grupos musculares que a pessoa pode escolher para um dia
+export const GRUPOS_TREINO = ['Peito', 'Costas', 'Pernas', 'Ombros', 'Bíceps', 'Tríceps', 'Abdômen', 'Panturrilha', 'Cardio'];
+
+// Nome completo de cada dia da semana
+export const NOMES_DIAS: Record<string, string> = {
+  Dom: 'Domingo', Seg: 'Segunda-feira', Ter: 'Terça-feira', Qua: 'Quarta-feira', Qui: 'Quinta-feira', Sex: 'Sexta-feira', Sáb: 'Sábado',
+};
+
+// Grupos treinados em um dia, sem repetir e na ordem dos exercícios
+export const gruposDoDia = (exercicios: Exercicio[]) => Array.from(new Set(exercicios.map((e) => e.grupo)));
 
 // Sigla do dia da semana de hoje
 export const diaDeHoje = () => DIAS[new Date().getDay()];

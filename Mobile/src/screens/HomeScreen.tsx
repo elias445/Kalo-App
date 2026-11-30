@@ -8,7 +8,7 @@ import RingProgress from '../components/RingProgress';
 import { Badge, IconButton, InfoChip, MiniTile, ProgressBar, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { useRefeicoes } from '../context/RefeicoesContext';
-import { diaDeHoje, estimarTreino } from '../data/treino';
+import { diaDeHoje, estimarTreino, tamanhoDoTitulo } from '../data/treino';
 import { colors } from '../theme';
 import { configurarLembretesDiarios, checarNotificacoesNaTela} from '../services/notifications';
 
@@ -118,7 +118,7 @@ export default function HomeScreen() {
           {descanso ? <Moon color="#FFFFFF" size={110} strokeWidth={1.4} /> : <Dumbbell color="#FFFFFF" size={110} strokeWidth={1.4} />}
         </View>
         <SectionLabel dot>Treino de hoje</SectionLabel>
-        <Text className="text-white font-extrabold mt-2" style={{ fontSize: 26, lineHeight: 32 }}>
+        <Text className="text-white font-extrabold mt-2" style={tamanhoDoTitulo(descanso ? 'Dia de descanso' : treino.titulo)}>
           {descanso ? 'Dia de descanso' : treino.titulo}
         </Text>
         {descanso ? (

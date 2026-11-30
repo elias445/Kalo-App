@@ -7,7 +7,7 @@ import { avisarComunidade, cancelarLembretes } from '../services/notifications';
 import { isBiometricSupported, authenticate, storeBiometricEnabled, getBiometricEnabled, limparTokensLogout } from '../services/biometric';
 import { DiaTreino, ExercicioCatalogo, Frequencia, TreinoApi, dataLocal, montarPlano, planoVazio } from '../data/treino';
 import { calcularMetas, Metas } from '../utils/metas';
-import { diasPadrao } from '../data/perfil';
+import { diasPadrao, DIAS_TREINO } from '../data/perfil';
 import { AMIZADES_VAZIAS, DESAFIOS_VAZIOS, TAMANHO_PAGINA_FEED, Amizades, Atividade, Desafios, LinhaRanking } from '../data/comunidade';
 
 // Dados do perfil do usuário
@@ -38,6 +38,7 @@ type AppState = {
   removerExercicio: (id: string) => Promise<boolean>;
   gerarPlano: (substituir?: boolean) => Promise<boolean>;
   recarregarPlano: () => Promise<void>;
+  montarSemana: (dias: { dia_semana: string; grupos: string[] }[]) => Promise<Resultado>;
   frequencia: Frequencia | null;
   carregarFrequencia: () => Promise<void>;
   registrarTreino: (exerciciosConcluidos: number) => Promise<{ ok: boolean; erro?: string }>;
@@ -451,6 +452,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [carregarPlano]);
   // Busca de novo o plano salvo no servidor (usado depois de refazer o plano pelo perfil)
   const recarregarPlano = useCallback(() => carregarPlano(false), [carregarPlano]);
+  // Grava o que a pessoa escolheu treinar em cada dia; os dias de treino do perfil acompanham a escolha
+  const montarSemana = useCallback(async (dias: { dia_semana: string; grupos: string[] }[]): Promise<Resultado> => {
+    try {
+      const itens = await apiFetch('/treinos/semana', { method: 'PUT', body: JSON.stringify({ dias }) });
+      if (!Array.isArray(itens)) return { ok: false, erro: typeof itens?.detail === 'string' ? itens.detail : undefined };
+      const novoPlano = montarPlano(itens as TreinoApi[]);
+      setPlano(novoPlano);
+      atualizarPerfil({ diasSemana: DIAS_TREINO.filter((d) => novoPlano[d].exercicios.length > 0) });
+      return { ok: true };
+    } catch (erro) {
+      console.error('Erro ao salvar a semana de treino:', erro);
+      return { ok: false };
+    }
+  }, [atualizarPerfil]);
   // Gera o plano no servidor pelo objetivo, nível e dias por semana do usuário
   const gerarPlano = useCallback(async (substituir = false) => {
     try {
@@ -585,10 +600,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Valores entregues a todas as telas
   const valor = useMemo(() => ({
-    usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, iniciarSessao, encerrarSessao, perfil, atualizarPerfil, pesos, pesoAtual, registrarPeso, carregarPesosUsuario, metas, plano, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, frequencia, carregarFrequencia, registrarTreino,
+    usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, iniciarSessao, encerrarSessao, perfil, atualizarPerfil, pesos, pesoAtual, registrarPeso, carregarPesosUsuario, metas, plano, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, montarSemana, frequencia, carregarFrequencia, registrarTreino,
     amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
     biometriaHabilitada, habilitarBiometria, desabilitarBiometria, desbloquearComBiometria,
-  }), [usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, perfil, pesos, pesoAtual, metas, plano, amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, atualizarPerfil, registrarPeso, carregarPesosUsuario, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, frequencia, carregarFrequencia, registrarTreino,
+  }), [usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, perfil, pesos, pesoAtual, metas, plano, amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, atualizarPerfil, registrarPeso, carregarPesosUsuario, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, montarSemana, frequencia, carregarFrequencia, registrarTreino,
     carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
     biometriaHabilitada, habilitarBiometria, desabilitarBiometria, desbloquearComBiometria]);
 
