@@ -20,6 +20,13 @@ class ConviteAmizade(BaseModel):
         return self
 
 
+# Amigos a convidar para um desafio que já existe
+class DesafioConvite(BaseModel):
+    convidados: List[UUID4] = Field(..., min_length=1, max_length=20)
+    # Data de hoje no celular, para conferir se o desafio ainda não acabou
+    hoje: Optional[date] = None
+
+
 # Dados para criar um desafio entre amigos
 class DesafioCreate(BaseModel):
     nome: str = Field(..., min_length=1, max_length=60)

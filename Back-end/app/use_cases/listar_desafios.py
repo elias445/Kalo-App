@@ -28,6 +28,9 @@ def listar_desafios(db: Session, usuario_id, hoje: Optional[date] = None) -> dic
         item["criador"] = criador.nome if criador else None
         # O criador não pode sair do próprio desafio
         item["sou_criador"] = desafio.criador_id == usuario_id
+        # Quem criou recebe os ids de quem já está no desafio (aceito ou convidado), para convidar só os outros
+        if item["sou_criador"]:
+            item["ids_no_desafio"] = [p.usuario_id for p in desafio.participantes]
 
         if participacao.status == "convidado":
             resposta["convites"].append(item)
