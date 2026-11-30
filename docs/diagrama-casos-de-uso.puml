@@ -1,25 +1,47 @@
 @startuml
 left to right direction
+skinparam shadowing false
 
 actor "Usuário" as user
 
-rectangle "Aplicativo Fitness" {
-  usecase "Realizar Autenticação" as UC1
-  usecase "Preencher Perfil e Objetivo" as UC2
-  usecase "Visualizar Plano e Metas" as UC3
-  usecase "Adaptar Plano de Treino" as UC4
-  usecase "Registrar Consumo Alimentar" as UC5
-  usecase "Buscar Alimentos" as UC6
-  usecase "Acompanhar Evolução" as UC7
+rectangle "Kalo - Aplicativo Fitness" {
+
+  usecase "Fazer Cadastro" as UC1
+  usecase "Realizar Login" as UC2
+  usecase "Entrar com Biometria" as UC3
+  usecase "Preencher Perfil e Objetivo" as UC4
+  usecase "Editar Perfil" as UC5
+  usecase "Visualizar Plano e Metas" as UC6
+  usecase "Adaptar Plano de Treino" as UC7
+  usecase "Registrar Treino Concluído" as UC8
+  usecase "Registrar Consumo Alimentar" as UC9
+  usecase "Buscar Alimentos" as UC10
+  usecase "Configurar Lembretes de Refeição" as UC11
+  usecase "Acompanhar Evolução" as UC12
+  usecase "Registrar Peso" as UC13
+  usecase "Gerenciar Amizades" as UC14
+  usecase "Participar de Desafios" as UC15
+  usecase "Criar Novo Desafio" as UC16
+  usecase "Ver Atividades dos Amigos" as UC17
 }
 
 user --> UC1
 user --> UC2
-user --> UC3
 user --> UC4
 user --> UC5
-user --> UC7
+user --> UC6
+user --> UC8
+user --> UC9
+user --> UC11
+user --> UC12
+user --> UC14
+user --> UC15
+user --> UC17
 
-UC5 ..> UC6 : <<include>>
+UC2 <.. UC3 : <<extend>>
+UC6 <.. UC7 : <<extend>>
+UC9 ..> UC10 : <<include>>
+UC12 <.. UC13 : <<extend>>
+UC15 <.. UC16 : <<extend>>
 
 @enduml

@@ -1,69 +1,64 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 import { LinearGradient } from 'expo-linear-gradient';
-import { User, LogOut, Pencil, Plus, Dumbbell, Flame, TrendingDown, TrendingUp } from 'lucide-react-native';
-import { useNavigation, CommonActions } from '@react-navigation/native';
+import { User, Settings, Plus, Dumbbell, Flame, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import Screen from '../components/Screen';
 import Card from '../components/Card';
 import { Badge, IconButton, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
 import { colors, gradients, glow } from '../theme';
 
+// Nomes dos meses para o calendário
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+// Iniciais dos dias da semana
 const CABECALHO_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-// Histórico simulado (até existir registro real): dias de treino fixos na semana (Seg, Ter, Qui, Sex, Sáb)
-// e uma falta a cada dia 9/18/27 para a consistência não ficar sempre em 100%.
-const DIAS_DE_TREINO = [1, 2, 4, 5, 6];
-const treinoPlanejado = (data: Date) => DIAS_DE_TREINO.includes(data.getDay());
-const treinouEm = (data: Date) => treinoPlanejado(data) && data.getDate() % 9 !== 0;
-
+// Peso com 1 casa decimal e vírgula
 const formatarKg = (n: number) => n.toFixed(1).replace('.', ',');
 
+// Tela de perfil: peso, estatísticas e frequência de treino
 export default function PerfilScreen() {
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const { perfil, pesos, pesoAtual } = useApp();
+  const { perfil, pesos, pesoAtual, frequencia, carregarFrequencia, carregarPesosUsuario, usuarioId, amizades } = useApp();
+  // @ do usuário (chega do servidor junto com os dados da comunidade)
+  const meuUsuario = amizades.eu?.usuario;
 
-  const handleLogout = () => {
-    navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'Login' }] }));
-  };
+  // Atualiza a frequência e o histórico de peso sempre que a aba é aberta
+  useFocusEffect(
+    useCallback(() => {
+      carregarFrequencia();
+      if (usuarioId) carregarPesosUsuario(usuarioId);
+    }, [carregarFrequencia, carregarPesosUsuario, usuarioId])
+  );
 
-  // --- Peso ---
-  const variacao = pesoAtual - pesos[0].value;
-  const emQueda = variacao <= 0;
+  // Dados e medidas do gráfico de peso
   const valores = pesos.map((p) => p.value);
-  const eixoMin = Math.floor((Math.min(...valores) - 2) / 5) * 5;
-  const eixoSecoes = Math.max(1, Math.ceil((Math.max(...valores) - eixoMin) / 5));
+  const pesoInicial = pesos.length > 0 ? pesos[0].value : pesoAtual;
+  const variacao = pesos.length > 1 ? pesoAtual - pesoInicial : 0;
+  const emQueda = variacao <= 0;
+  const eixoMin = valores.length > 0 ? Math.floor((Math.min(...valores) - 2) / 5) * 5 : Math.max(0, Math.floor((pesoAtual - 2) / 5) * 5);
+  const eixoSecoes = valores.length > 0 ? Math.max(1, Math.ceil((Math.max(...valores) - eixoMin) / 5)) : 1;
   const larguraRotulosY = 52;
   const larguraGrafico = width - 48 - 36 - larguraRotulosY - 8;
   const espacamento = pesos.length > 1 ? (larguraGrafico - 28) / (pesos.length - 1) : 0;
 
-  // --- Frequência (mês atual) ---
+  // Dados do calendário do mês atual
   const hoje = new Date();
   const ano = hoje.getFullYear();
   const mes = hoje.getMonth();
-  const diaHoje = hoje.getDate();
   const diasNoMes = new Date(ano, mes + 1, 0).getDate();
   const primeiroDiaSemana = new Date(ano, mes, 1).getDay();
 
-  const treinou = (d: number) => d < diaHoje && treinouEm(new Date(ano, mes, d));
-  const diasPassados = Array.from({ length: diaHoje - 1 }, (_, i) => i + 1);
-  const planejadosPassados = diasPassados.filter((d) => treinoPlanejado(new Date(ano, mes, d))).length;
-  const totalTreinados = diasPassados.filter(treinou).length;
-  const consistencia = planejadosPassados ? Math.round((totalTreinados / planejadosPassados) * 100) : 100;
+  // Frequência real vinda do servidor: dias treinados, consistência (feitos dividido pelos planejados) e sequência
+  const treinou = (d: number) => !!frequencia?.dias_treinados.includes(d);
+  const totalTreinados = frequencia?.total_treinos_mes ?? 0;
+  const consistencia = frequencia?.consistencia ?? 100;
+  const sequencia = frequencia?.sequencia ?? 0;
 
-  // Sequência: treinos planejados cumpridos em seguida, até a primeira falta (dias de descanso não quebram)
-  let sequencia = 0;
-  for (let i = 1; i <= 365; i++) {
-    const data = new Date(ano, mes, diaHoje - i);
-    if (!treinoPlanejado(data)) continue;
-    if (!treinouEm(data)) break;
-    sequencia++;
-  }
-
-  // Semanas de 7 colunas (domingo a sábado), completadas com células vazias
+  // Calendário em semanas de 7 colunas, de domingo a sábado
   const celulas: (number | null)[] = [
     ...Array.from({ length: primeiroDiaSemana }, () => null),
     ...Array.from({ length: diasNoMes }, (_, i) => i + 1),
@@ -74,12 +69,11 @@ export default function PerfilScreen() {
   return (
     <Screen tabbed>
       <View className="flex-row justify-between items-center mb-6">
-        <IconButton onPress={() => navigation.navigate('EditarPerfil')}>
-          <Pencil color={colors.muted} size={18} strokeWidth={2} />
-        </IconButton>
+        {/* Espaço do tamanho do botão da direita, para o título ficar no meio */}
+        <View style={{ width: 44 }} />
         <SectionLabel tone="muted">Perfil de atleta</SectionLabel>
-        <IconButton onPress={handleLogout} style={{ borderColor: 'rgba(244,63,94,0.3)' }}>
-          <LogOut color={colors.danger} size={18} strokeWidth={2} style={{ marginLeft: 2 }} />
+        <IconButton onPress={() => navigation.navigate('Configuracoes')}>
+          <Settings color={colors.muted} size={20} strokeWidth={2} />
         </IconButton>
       </View>
 
@@ -96,19 +90,20 @@ export default function PerfilScreen() {
         <View className="flex-row items-center mt-5" style={{ gap: 6 }}>
           <Text className="text-white text-2xl font-extrabold">{perfil.nome}</Text>
         </View>
-        <Text className="text-cyan text-xs font-bold mt-1.5">Meta: {perfil.objetivo}</Text>
+        {meuUsuario ? <Text className="text-muted text-sm font-bold mt-1" selectable>@{meuUsuario}</Text> : null}
+        <Text className="text-cyan text-xs font-bold mt-2">Meta: {perfil.objetivo}</Text>
       </View>
 
       <View className="flex-row mb-4" style={{ gap: 10 }}>
         <Card className="flex-1 items-center py-4 rounded-2xl">
           <Dumbbell color={colors.cyan} size={18} strokeWidth={2} />
           <Text className="text-muted text-[10px] font-bold mt-2" style={{ letterSpacing: 1.4 }}>TREINOS</Text>
-          <Text className="text-white font-extrabold text-xl mt-0.5">142</Text>
+          <Text className="text-white font-extrabold text-xl mt-0.5">{frequencia?.total_treinos ?? 0}</Text>
         </Card>
         <Card className="flex-1 items-center py-4 rounded-2xl">
           <Flame color={colors.cyan} size={18} strokeWidth={2} />
-          <Text className="text-muted text-[10px] font-bold mt-2" style={{ letterSpacing: 1.4 }}>MÉDIA/DIA</Text>
-          <Text className="text-white font-extrabold text-xl mt-0.5">640 <Text className="text-muted text-xs">kcal</Text></Text>
+          <Text className="text-muted text-[10px] font-bold mt-2" style={{ letterSpacing: 1.4 }}>SEQUÊNCIA</Text>
+          <Text className="text-white font-extrabold text-xl mt-0.5">{sequencia} <Text className="text-muted text-xs">{sequencia === 1 ? 'dia' : 'dias'}</Text></Text>
         </Card>
         <Card className="flex-1 items-center py-4 rounded-2xl">
           {emQueda ? <TrendingDown color={colors.cyan} size={18} strokeWidth={2} /> : <TrendingUp color={colors.cyan} size={18} strokeWidth={2} />}
@@ -137,35 +132,41 @@ export default function PerfilScreen() {
         </View>
 
         <View style={{ marginLeft: -6 }}>
-          <LineChart
-            data={pesos.map((p) => ({ value: p.value, label: p.label }))}
-            areaChart
-            curved
-            width={larguraGrafico}
-            height={140}
-            initialSpacing={14}
-            endSpacing={14}
-            spacing={espacamento}
-            thickness={3}
-            color={colors.cyan}
-            startFillColor={colors.cyan}
-            endFillColor={colors.cyan}
-            startOpacity={0.3}
-            endOpacity={0.01}
-            dataPointsColor={colors.cyan}
-            dataPointsRadius={4}
-            hideRules
-            yAxisThickness={0}
-            xAxisThickness={0}
-            yAxisLabelWidth={larguraRotulosY}
-            yAxisLabelSuffix=" kg"
-            yAxisTextStyle={{ color: colors.dim, fontSize: 10 }}
-            xAxisLabelTextStyle={{ color: colors.dim, fontSize: 10 }}
-            yAxisOffset={eixoMin}
-            stepValue={5}
-            noOfSections={eixoSecoes}
-            disableScroll
-          />
+          {pesos.length > 0 ? (
+            <LineChart
+              data={pesos.map((p) => ({ value: p.value, label: p.label }))}
+              areaChart={pesos.length > 1}
+              curved={pesos.length > 1}
+              width={larguraGrafico}
+              height={140}
+              initialSpacing={pesos.length > 1 ? 14 : Math.max(14, larguraGrafico / 2 - 14)}
+              endSpacing={14}
+              spacing={espacamento}
+              thickness={3}
+              color={colors.cyan}
+              startFillColor={colors.cyan}
+              endFillColor={colors.cyan}
+              startOpacity={0.3}
+              endOpacity={0.01}
+              dataPointsColor={colors.cyan}
+              dataPointsRadius={4}
+              hideRules
+              yAxisThickness={0}
+              xAxisThickness={0}
+              yAxisLabelWidth={larguraRotulosY}
+              yAxisLabelSuffix=" kg"
+              yAxisTextStyle={{ color: colors.dim, fontSize: 10 }}
+              xAxisLabelTextStyle={{ color: colors.dim, fontSize: 10 }}
+              yAxisOffset={eixoMin}
+              stepValue={5}
+              noOfSections={eixoSecoes}
+              disableScroll
+            />
+          ) : (
+            <View className="py-8 items-center justify-center">
+              <Text className="text-muted text-xs">Nenhum peso registrado ainda</Text>
+            </View>
+          )}
         </View>
       </Card>
 
@@ -190,6 +191,7 @@ export default function PerfilScreen() {
               return (
                 <View key={coluna} className="items-center justify-center" style={{ flex: 1 }}>
                   <View
+                    key={feito ? 'treinado' : 'livre'}
                     className="items-center justify-center"
                     style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: feito ? colors.cyan : 'transparent' }}
                   >
