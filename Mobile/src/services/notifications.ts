@@ -12,84 +12,118 @@ Notifications.setNotificationHandler({
   }),
 });
 
-  // Tipo que espelha as preferências vindas da API
-  export type PreferenciasNotificacao = {
-    cafe_ativo: boolean; cafe_hora: number; cafe_minuto: number;
-    lanche_manha_ativo: boolean; lanche_manha_hora: number; lanche_manha_minuto: number;
-    almoco_ativo: boolean; almoco_hora: number; almoco_minuto: number;
-    lanche_tarde_ativo: boolean; lanche_tarde_hora: number; lanche_tarde_minuto: number;
-    jantar_ativo: boolean; jantar_hora: number; jantar_minuto: number;
-    ceia_ativo: boolean; ceia_hora: number; ceia_minuto: number;
-  };
+// Tipo que espelha as preferências vindas da API
+export type PreferenciasNotificacao = {
+  cafe_ativo: boolean; cafe_hora: number; cafe_minuto: number;
+  lanche_manha_ativo: boolean; lanche_manha_hora: number; lanche_manha_minuto: number;
+  almoco_ativo: boolean; almoco_hora: number; almoco_minuto: number;
+  lanche_tarde_ativo: boolean; lanche_tarde_hora: number; lanche_tarde_minuto: number;
+  jantar_ativo: boolean; jantar_hora: number; jantar_minuto: number;
+  ceia_ativo: boolean; ceia_hora: number; ceia_minuto: number;
+};
 
-  // Preferências padrão usadas quando o usuário nunca configurou
-  export const PREFERENCIAS_PADRAO: PreferenciasNotificacao = {
-    cafe_ativo: true, cafe_hora: 8, cafe_minuto: 0,
-    lanche_manha_ativo: true, lanche_manha_hora: 10, lanche_manha_minuto: 30,
-    almoco_ativo: true, almoco_hora: 12, almoco_minuto: 30,
-    lanche_tarde_ativo: true, lanche_tarde_hora: 16, lanche_tarde_minuto: 0,
-    jantar_ativo: true, jantar_hora: 19, jantar_minuto: 30,
-    ceia_ativo: true, ceia_hora: 22, ceia_minuto: 0,
-  };
+// Preferências padrão usadas quando o usuário nunca configurou
+export const PREFERENCIAS_PADRAO: PreferenciasNotificacao = {
+  cafe_ativo: true, cafe_hora: 8, cafe_minuto: 0,
+  lanche_manha_ativo: true, lanche_manha_hora: 10, lanche_manha_minuto: 30,
+  almoco_ativo: true, almoco_hora: 12, almoco_minuto: 30,
+  lanche_tarde_ativo: true, lanche_tarde_hora: 16, lanche_tarde_minuto: 0,
+  jantar_ativo: true, jantar_hora: 19, jantar_minuto: 30,
+  ceia_ativo: true, ceia_hora: 22, ceia_minuto: 0,
+};
 
-  // Pede permissão e agenda os lembretes dinamicamente com base nas preferências do usuário
-  export async function configurarLembretesDiarios(usuarioId?: string) {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
+// Confere se a resposta do servidor é mesmo uma lista de preferências (e não uma mensagem de erro)
+export const ehPreferencias = (dados: any): dados is PreferenciasNotificacao =>
+  typeof dados?.cafe_ativo === 'boolean' && typeof dados?.ceia_hora === 'number';
 
+// Cada refeição tem um identificador fixo: agendar de novo substitui o lembrete em vez de duplicar
+const LEMBRETES = [
+  { id: 'lembrete-cafe', chave: 'cafe', titulo: 'Café da Manhã', corpo: 'Já tomou seu café? Anote o que consumiu!' },
+  { id: 'lembrete-lanche-manha', chave: 'lanche_manha', titulo: 'Lanche da Manhã', corpo: 'Pausa para um lanche leve! Mantenha a energia.' },
+  { id: 'lembrete-almoco', chave: 'almoco', titulo: 'Almoço', corpo: 'Hora do almoço! Não esqueça de registrar no diário.' },
+  { id: 'lembrete-lanche-tarde', chave: 'lanche_tarde', titulo: 'Lanche da Tarde', corpo: 'Hora do lanche da tarde! O que temos para agora?' },
+  { id: 'lembrete-jantar', chave: 'jantar', titulo: 'Jantar', corpo: 'O que tivemos para o jantar? Mantenha o foco!' },
+  { id: 'lembrete-ceia', chave: 'ceia', titulo: 'Ceia', corpo: 'Última refeição do dia. Hora de relaxar!' },
+] as const;
 
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
+// Agendar e cancelar passam por uma fila, para duas chamadas ao mesmo tempo não se atropelarem
+let fila: Promise<unknown> = Promise.resolve();
+const enfileirar = <T,>(tarefa: () => Promise<T>): Promise<T> => {
+  const resultado = fila.then(tarefa);
+  fila = resultado.catch(() => {});
+  return resultado;
+};
 
-    if (finalStatus !== 'granted') {
-      console.log('Permissão de notificação negada');
-      return;
-    }
-
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'Lembretes de Refeição',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#00D1FF',
-      });
-    }
-
-    // Remove agendamentos antigos para não duplicar
-    await Notifications.cancelAllScheduledNotificationsAsync();
-
-    // Carrega as preferências do servidor se tiver usuário logado; senão usa os padrões
-    let prefs: PreferenciasNotificacao = PREFERENCIAS_PADRAO;
-    if (usuarioId) {
-      try {
-        const dados = await apiFetch(`/notificacoes/${usuarioId}`);
-        if (dados) prefs = dados as PreferenciasNotificacao;
-      } catch {
-        // Silencia: usa os padrões se a requisição falhar
+// Busca os horários do usuário no servidor e agenda um lembrete diário para cada refeição ativa.
+// Devolve false (e mantém o que já estava agendado) se não houver permissão ou se a busca falhar.
+export function configurarLembretesDiarios(usuarioId: string): Promise<boolean> {
+  return enfileirar(async () => {
+    try {
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
       }
+      if (finalStatus !== 'granted') {
+        console.log('Permissão de notificação negada');
+        return false;
+      }
+
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'Lembretes de Refeição',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#00D1FF',
+        });
+      }
+
+      // Primeiro busca os horários; só mexe nos lembretes se a resposta for válida
+      const prefs = await apiFetch(`/notificacoes/${usuarioId}`);
+      if (!ehPreferencias(prefs)) return false;
+
+      await Notifications.cancelAllScheduledNotificationsAsync();
+      for (const lembrete of LEMBRETES) {
+        if (!prefs[`${lembrete.chave}_ativo`]) continue;
+        await Notifications.scheduleNotificationAsync({
+          identifier: lembrete.id,
+          content: { title: lembrete.titulo, body: lembrete.corpo, sound: true },
+          // O "type" é obrigatório: sem ele a notificação aparece na hora em vez de ser agendada
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DAILY,
+            hour: prefs[`${lembrete.chave}_hora`],
+            minute: prefs[`${lembrete.chave}_minuto`],
+            channelId: 'default',
+          },
+        });
+      }
+      return true;
+    } catch (erro) {
+      console.error('Erro ao agendar os lembretes:', erro);
+      return false;
     }
+  });
+}
 
-    if (prefs.cafe_ativo)
-      await agendarRefeicao('Café da Manhã', prefs.cafe_hora, prefs.cafe_minuto, 'Já tomou seu café? Anote o que consumiu! ☕');
-    if (prefs.lanche_manha_ativo)
-      await agendarRefeicao('Lanche da Manhã', prefs.lanche_manha_hora, prefs.lanche_manha_minuto, 'Pausa para um lanche leve! Mantenha a energia. 🍎');
-    if (prefs.almoco_ativo)
-      await agendarRefeicao('Almoço', prefs.almoco_hora, prefs.almoco_minuto, 'Hora do almoço! Não esqueça de registrar no diário. 🥗');
-    if (prefs.lanche_tarde_ativo)
-      await agendarRefeicao('Lanche da Tarde', prefs.lanche_tarde_hora, prefs.lanche_tarde_minuto, 'Hora do lanche da tarde! O que temos para agora? 🥪');
-    if (prefs.jantar_ativo)
-      await agendarRefeicao('Jantar', prefs.jantar_hora, prefs.jantar_minuto, 'O que tivemos para o jantar? Mantenha o foco! 🍽️');
-    if (prefs.ceia_ativo)
-      await agendarRefeicao('Ceia', prefs.ceia_hora, prefs.ceia_minuto, 'Última refeição do dia. Hora de relaxar! 🥛');
-  }
+// Salva os horários no servidor. O apiFetch não lança erro em resposta de falha,
+// então só é sucesso se o registro salvo voltar
+export async function salvarPreferenciasNotificacao(usuarioId: string, prefs: PreferenciasNotificacao) {
+  const salvo = await apiFetch('/notificacoes/', {
+    method: 'PUT',
+    body: JSON.stringify({ usuario_id: usuarioId, ...prefs }),
+  });
+  if (!salvo?.id) throw new Error('O servidor não confirmou a alteração');
+}
 
-  // Agenda uma notificação que se repete todo dia no horário
-  async function agendarRefeicao(titulo: string, hora: number, minuto: number, corpo: string) {
-    await Notifications.scheduleNotificationAsync({
-    content: { title: titulo, body: corpo, sound: true },
-    trigger: { hour: hora, minute: minuto, repeats: true, channelId: 'default' },
+// Cancela todos os lembretes agendados (usado ao sair da conta)
+export function cancelarLembretes(): Promise<void> {
+  return enfileirar(async () => {
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    } catch (erro) {
+      console.error('Erro ao cancelar os lembretes:', erro);
+    }
   });
 }
 

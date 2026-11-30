@@ -7,6 +7,7 @@ import Field from '../components/Field';
 import { GradientButton } from '../components/Buttons';
 import { BackButton, SectionLabel } from '../components/UI';
 import { useApp } from '../context/AppContext';
+import { getApiUrl } from '../config/api';
 import { colors } from '../theme';
 
 // Força da senha: 1 ponto para cada critério atendido
@@ -51,8 +52,7 @@ export default function CadastroScreen() {
     let atual = true;
     const espera = setTimeout(async () => {
       try {
-        const API_URL = process.env.EXPO_PUBLIC_API_URL;
-        const resposta = await fetch(`${API_URL}/usuarios/disponivel?usuario=${encodeURIComponent(usuario)}`);
+        const resposta = await fetch(`${getApiUrl()}/usuarios/disponivel?usuario=${encodeURIComponent(usuario)}`);
         const dados = await resposta.json();
         if (atual) setSituacaoUsuario(dados.disponivel ? 'livre' : 'ocupado');
       } catch {
@@ -100,8 +100,7 @@ export default function CadastroScreen() {
     }
 
     try {
-      const API_URL = process.env.EXPO_PUBLIC_API_URL;
-      const response = await fetch(`${API_URL}/usuarios/cadastro`, {
+      const response = await fetch(`${getApiUrl()}/usuarios/cadastro`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

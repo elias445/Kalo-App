@@ -21,13 +21,13 @@ const milhar = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 // Tela inicial: calorias, macros e treino do dia
 export default function HomeScreen() {
-  const { perfil, metas, plano } = useApp();
+  const { perfil, metas, plano, usuarioId } = useApp();
   const { totalConsumido, totaisMacros } = useRefeicoes();
 
-  // Agenda os lembretes de refeição ao abrir a tela
+  // Agenda os lembretes de refeição com os horários que o usuário escolheu
   useEffect(() => {
-    configurarLembretesDiarios();
-  }, []);
+    if (usuarioId) configurarLembretesDiarios(usuarioId);
+  }, [usuarioId]);
 
   const hoje = new Date();
   const dataTexto = `${SEMANA[hoje.getDay()]}, ${hoje.getDate()} DE ${MESES[hoje.getMonth()]}`;
@@ -58,7 +58,7 @@ export default function HomeScreen() {
     
     if (notificacoes.length > 0) {
       Alert.alert(
-        "Novas Notificações 🔔", 
+        "Novas Notificações", 
         `Você tem ${notificacoes.length} lembrete(s) aguardando você! Vá na central de notificações do celular para ver.`
       );
     } else {

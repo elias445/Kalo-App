@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { AppState as EstadoDoApp, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { apiFetch } from '../services/api';
+import { apiFetch, aoExpirarSessao } from '../services/api';
 import { getApiUrl, initApiUrl } from '../config/api';
-import { avisarComunidade } from '../services/notifications';
+import { avisarComunidade, cancelarLembretes } from '../services/notifications';
 import { isBiometricSupported, authenticate, storeBiometricEnabled, getBiometricEnabled, limparTokensLogout } from '../services/biometric';
 import { DiaTreino, ExercicioCatalogo, Frequencia, TreinoApi, dataLocal, montarPlano, planoVazio } from '../data/treino';
 import { calcularMetas, Metas } from '../utils/metas';
@@ -58,6 +58,7 @@ type AppState = {
   // Biometria
   biometriaHabilitada: boolean;
   habilitarBiometria: () => Promise<void>;
+  desabilitarBiometria: () => Promise<void>;
   desbloquearComBiometria: () => Promise<boolean>;
 };
 
@@ -240,8 +241,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [usuarioId]);
 
+  // Quando a sessão expira no servidor, encerra no app (a navegação volta sozinha para o login)
+  const encerrarRef = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => aoExpirarSessao(() => {
+    encerrarRef.current();
+    Alert.alert('Sessão expirada', 'Entre novamente para continuar.');
+  }), []);
+
   // Ao abrir o app, restaura a sessão salva no celular com biometria única e renovação de token
+  const sessaoJaRestaurada = useRef(false);
   useEffect(() => {
+    // Só uma vez por abertura: as dependências mudam quando o usuário é definido e, sem esta trava,
+    // a restauração rodava de novo e pedia a digital outra vez (inclusive logo após o login com senha)
+    if (sessaoJaRestaurada.current) return;
+    sessaoJaRestaurada.current = true;
     async function carregarSessao() {
       try {
         await initApiUrl();
@@ -274,6 +287,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
             if (resposta.status === 401) {
               await limparTokensLogout();
+              await cancelarLembretes();
+              Alert.alert('Sessão expirada', 'Entre novamente para continuar.');
               return;
             }
 
@@ -366,8 +381,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFeed([]);
     setFeedTemMais(false);
     convitesVistos.current = null;
+    // Limpa os dados do usuário anterior para não aparecerem na próxima conta
+    setPesos([]);
+    setPlano(planoVazio());
+    setFrequencia(null);
     await limparTokensLogout();
+    await cancelarLembretes();
   };
+  encerrarRef.current = encerrarSessao;
 
   // Pede confirmação biométrica, persiste a flag e atualiza o estado
   const habilitarBiometria = useCallback(async () => {
@@ -383,6 +404,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Desliga a biometria, depois de confirmar que é a própria pessoa
+  const desabilitarBiometria = useCallback(async () => {
+    const ok = await authenticate('Confirme sua identidade para desativar a biometria');
+    if (ok) {
+      await storeBiometricEnabled(false);
+      setBiometriaHabilitada(false);
+    }
+  }, []);
+
   // Autentica via biometria (usado na abertura do app)
   const desbloquearComBiometria = useCallback(async (): Promise<boolean> => {
     return authenticate('Desbloqueie o Kalo com biometria');
@@ -395,6 +425,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const metas = useMemo(() => calcularMetas({
     peso: pesoAtual, altura: Number(perfil.altura), idade: Number(perfil.idade), sexo: perfil.sexo, objetivo: perfil.objetivo,
   }), [pesoAtual, perfil]);
+
+  // Guarda no celular toda mudança do perfil, para ela continuar lá quando o app for reaberto
+  useEffect(() => {
+    if (!usuarioId || carregandoSessao) return;
+    AsyncStorage.setItem('@kalo_perfil', JSON.stringify({ ...perfil, onboardingCompleto }));
+  }, [perfil, onboardingCompleto, usuarioId, carregandoSessao]);
 
   // Funções que alteram perfil, peso, treino e comunidade
   const atualizarPerfil = useCallback((dados: Partial<Perfil>) => setPerfil((atual) => ({ ...atual, ...dados })), []);
@@ -551,10 +587,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const valor = useMemo(() => ({
     usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, iniciarSessao, encerrarSessao, perfil, atualizarPerfil, pesos, pesoAtual, registrarPeso, carregarPesosUsuario, metas, plano, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, frequencia, carregarFrequencia, registrarTreino,
     amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
-    biometriaHabilitada, habilitarBiometria, desbloquearComBiometria,
+    biometriaHabilitada, habilitarBiometria, desabilitarBiometria, desbloquearComBiometria,
   }), [usuarioId, carregandoSessao, onboardingCompleto, concluirOnboarding, perfil, pesos, pesoAtual, metas, plano, amizades, desafios, feed, feedTemMais, carregarMaisFeed, convitesPendentes, atualizarPerfil, registrarPeso, carregarPesosUsuario, salvarExercicio, removerExercicio, gerarPlano, recarregarPlano, frequencia, carregarFrequencia, registrarTreino,
     carregarComunidade, convidarAmigo, responderConviteAmizade, removerAmizade, criarDesafio, responderConviteDesafio, carregarRanking, curtirAtividade,
-    biometriaHabilitada, habilitarBiometria, desbloquearComBiometria]);
+    biometriaHabilitada, habilitarBiometria, desabilitarBiometria, desbloquearComBiometria]);
 
   return <AppContext.Provider value={valor}>{children}</AppContext.Provider>;
 }
